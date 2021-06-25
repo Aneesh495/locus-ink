@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>Locus Ink Studio</title>
+  <link rel="stylesheet" href="/web/studio.css">
+  <script type="module" src="/web/studio.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="branding" aria-label="Locus Ink home">
+      <span class="brand-mark" aria-hidden="true">∿</span>
+      <span>Locus Ink</span>
+    </a>
+    <div class="top-actions">
+      <button type="button" id="open-scene" class="quiet">Open scene</button>
+      <input type="file" hidden id="scene-file" accept=".json,application/json">
+      <details class="export-menu">
+        <summary>Export <span aria-hidden="true">↓</span></summary>
+        <div class="menu">
+          <button type="button" data-export="scene">Scene JSON</button>
+          <button type="button" data-export="equations">Desmos expressions</button>
+          <button type="button" data-export="svg">SVG artwork</button>
+          <button type="button" data-export="trace">Fit report</button>
+        </div>
+      </details>
+    </div>
+  </header>
+  <main class="studio">
+    <aside class="input-panel">
+      <section class="input-section" aria-labelledby="inputs-title">
+        <h2 id="inputs-title">Reconstruct</h2>
+        <label for="description">Art direction</label>
+        <textarea id="description" rows="4" maxlength="600" placeholder="Describe flowers, a planet, a coast, or a vessel.">Overlapping flowers with alternating petals. Use 8 front petals and protect the silhouette.</textarea>
+        <label for="reference-file">Image reference</label>
+        <button type="button" class="upload" id="upload"><span class="upload-icon" aria-hidden="true">↑</span><span id="upload-label">Choose image</span></button>
+        <input type="file" hidden id="reference-file" accept="image/png,image/jpeg,image/webp">
+        <div class="reference-actions">
+          <button type="button" id="sample-reference" class="text-button">Use demo reference</button>
+          <button type="button" id="clear-reference" class="text-button" hidden>Remove</button>
+        </div>
+        <button type="button" class="primary" id="fit">Reconstruct scene <span aria-hidden="true">↗</span></button>
+        <button type="button" class="quiet" id="cancel" hidden>Cancel reconstruction</button>
+      </section>
+      <section class="input-section examples" aria-labelledby="examples-title">
+        <h2 id="examples-title">Manual scenes</h2>
+        <button type="button" data-example="bloom" aria-pressed="true"><i class="motif bloom" aria-hidden="true">✿</i>Night garden</button>
+        <button type="button" data-example="orbit" aria-pressed="false"><i class="motif orbit" aria-hidden="true">◉</i>Orbital study</button>
+        <button type="button" data-example="coast" aria-pressed="false"><i class="motif coast" aria-hidden="true">≈</i>Before the tide</button>
+        <button type="button" data-example="vessel" aria-pressed="false"><i class="motif vessel" aria-hidden="true">◇</i>Fired earth</button>
+      </section>
+      <section class="input-section" aria-labelledby="palette-title">
+        <h2 id="palette-title">Palette</h2>
+        <div id="palette" class="palette"></div>
+      </section>
+    </aside>
+
+    <section class="workspace" aria-label="Canvas">
+      <div class="workspace-heading">
+        <div>
+          <h1 id="scene-title">Night garden</h1>
+          <p id="scene-stats"></p>
+        </div>
+        <div class="history">
+          <button type="button" id="undo" title="Undo" aria-label="Undo">↶</button>
+          <button type="button" id="redo" title="Redo" aria-label="Redo">↷</button>
+        </div>
+      </div>
+      <div class="stage">
+        <figure class="artboard">
+          <img id="artwork" alt="Equation rendering">
+          <img id="overlay" alt="Registered reference overlay" hidden>
+          <div id="grid" aria-hidden="true" hidden></div>
+        </figure>
+      </div>
+      <div class="canvas-tools" aria-label="Canvas display">
+        <button id="axes" type="button" class="quiet" aria-pressed="false">Grid</button>
+        <label id="overlay-control" hidden>Reference <input id="blend" type="range" min="0" max="1" step="0.05" value="0"></label>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <aside class="inspector" aria-label="Scene inspector">
+      <div class="inspector-heading">
+        <h2>Scene program</h2>
+        <button type="button" id="validate" class="text-button">Validate</button>
+      </div>
+      <section class="inspector-section" id="coefficients" aria-labelledby="params-title">
+        <h3 id="params-title">Parameters</h3>
+        <div id="parameters"></div>
+        <label id="petal-control" class="control-line" hidden>Front petal count
+          <input type="number" id="petals" min="4" max="12" step="1">
+        </label>
+      </section>
+      <section class="inspector-section" aria-labelledby="layers-title">
+        <div class="selection-heading"><h3 id="layers-title">Layers <span id="layer-count"></span></h3><button type="button" id="add-layer" class="text-button">Add ellipse</button></div>
+        <input id="filter" class="filter" type="search" placeholder="Find a layer" aria-label="Find a layer">
+        <ul id="layers"></ul>
+      </section>
+      <section class="inspector-section selection" aria-labelledby="selection-title">
+        <div class="selection-heading">
+          <h3 id="selection-title">Selected layer</h3>
+          <button type="button" id="lock" class="text-button"></button>
+        </div>
+        <div id="layer-properties"></div>
+        <button type="button" id="delete-layer" class="text-button">Remove layer</button>
+        <details id="equation-detail">
+          <summary>Equation and domain</summary>
+          <code id="latex"></code>
+          <form id="edit-expression">
+            <label for="ast">Equation AST</label>
+            <textarea id="ast" rows="4" spellcheck="false" wrap="off"></textarea>
+            <button type="submit" class="quiet">Apply expression</button>
+          </form>
+        </details>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

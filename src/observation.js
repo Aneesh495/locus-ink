@@ -76,7 +76,19 @@ export function mask(image, background, threshold = 30) {
   return output
 }
 
-// Connected four-neighbor flat-color components at observation resolution.
+// Compare colors along the ray from paper to pigment so antialiased pixels
+// can stay connected even when their coverage differs.
+function pigmentMatch(anchor, color, paper) {
+  if (distance(anchor, color) <= 44 ** 2) return true
+  const a = anchor.map((value, index) => value - paper[index])
+  const b = color.map((value, index) => value - paper[index])
+  const dot = a.reduce((total, value, index) => total + value * b[index], 0)
+  const aa = a.reduce((total, value) => total + value ** 2, 0)
+  const bb = b.reduce((total, value) => total + value ** 2, 0)
+  return dot > 0 && dot * dot >= 0.985 * aa * bb
+}
+
+// Connected eight-neighbor color components at observation resolution.
 export function components(image, {minimum = 4, background = borderColor(image)} = {}) {
   const {width, height, pixels} = image
   const foreground = mask(image, background)
@@ -86,7 +98,7 @@ export function components(image, {minimum = 4, background = borderColor(image)}
     if (!foreground[index] || used[index]) continue
     const queue = [index]
     used[index] = 1
-    const anchor = pixels.subarray(index * 3, index * 3 + 3)
+    const anchor = Array.from(pixels.subarray(index * 3, index * 3 + 3))
     const color = [0, 0, 0]
     let sx = 0
     let sy = 0
@@ -103,11 +115,12 @@ export function components(image, {minimum = 4, background = borderColor(image)}
       xy += x * y
       yy += y * y
       for (let c = 0; c < 3; c++) color[c] += pixels[position * 3 + c]
-      for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1],
+        [x - 1, y - 1], [x - 1, y + 1], [x + 1, y - 1], [x + 1, y + 1]]) {
         if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue
         const neighbor = ny * width + nx
         if (!used[neighbor] && foreground[neighbor] &&
-          distance(anchor, pixels.subarray(neighbor * 3, neighbor * 3 + 3)) <= 44 ** 2) {
+          pigmentMatch(anchor, Array.from(pixels.subarray(neighbor * 3, neighbor * 3 + 3)), background)) {
           used[neighbor] = 1
           queue.push(neighbor)
         }

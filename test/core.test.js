@@ -30,3 +30,17 @@ test('validation checks the whole coefficient range and rejects undeclared paylo
   scene.image = 'data:image/png;base64,AAAA'
   assert.throws(() => validate(scene), /expected fields/)
 })
+
+test('curve sensitivities agree with analytic finite-sum derivatives', async () => {
+  const {tangent, mul, sin} = await import('../src/ast.js')
+  const equation = ['sum', 1, 3, mul(v('a'), sin(mul(v('i'), v('t'))))]
+  const values = new Map([['a', 1.5]])
+  const point = 0.63
+  const expected = [1, 2, 3].reduce((sum, i) => sum + Math.sin(i * point), 0)
+  const rate = [1, 2, 3].reduce((sum, i) => sum + i * Math.cos(i * point), 0)
+  const [value, dt] = tangent(equation, values, 't')(point)
+  const [, da] = tangent(equation, values, 'a')(point)
+  assert(Math.abs(value - 1.5 * expected) < 1e-12)
+  assert(Math.abs(dt - 1.5 * rate) < 1e-12)
+  assert(Math.abs(da - expected) < 1e-12)
+})

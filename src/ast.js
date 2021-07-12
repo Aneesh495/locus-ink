@@ -145,3 +145,41 @@ export function compile(expr, values) {
   if (op === '-') return t => left(t) - right(t)
   return t => left(t) * right(t)
 }
+
+// Forward-mode evaluation for a single real input, independent of interval bounds.
+export function tangent(expr, values, variable) {
+  if (typeof expr === 'number') return () => [expr, 0]
+  const [op, a, b, c] = expr
+  if (op === 'var') return t => [a === 't' ? t : values.get(a), Number(a === variable)]
+  if (op === 'sum') {
+    const terms = []
+    for (let index = a; index <= b; index++) {
+      terms.push(tangent(c, new Map([...values, ['i', index]]), variable))
+    }
+    return t => {
+      let value = 0
+      let derivative = 0
+      for (const term of terms) {
+        const [component, sensitivity] = term(t)
+        value += component
+        derivative += sensitivity
+      }
+      return [value, derivative]
+    }
+  }
+  const left = tangent(a, values, variable)
+  if (op === 'sin' || op === 'cos') {
+    return t => {
+      const [x, dx] = left(t)
+      return op === 'sin' ? [Math.sin(x), Math.cos(x) * dx] : [Math.cos(x), -Math.sin(x) * dx]
+    }
+  }
+  const right = tangent(b, values, variable)
+  return t => {
+    const [x, dx] = left(t)
+    const [y, dy] = right(t)
+    if (op === '+') return [x + y, dx + dy]
+    if (op === '-') return [x - y, dx - dy]
+    return [x * y, dx * y + x * dy]
+  }
+}

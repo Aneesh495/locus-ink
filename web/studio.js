@@ -6,6 +6,7 @@ import {resample} from '../src/observation.js'
 import {raster} from '../src/raster.js'
 import {layer, LIMITS, readScene, validate} from '../src/scene.js'
 import {svg} from '../src/svg.js'
+import {imageDimensions} from './images.js'
 
 const $ = id => document.getElementById(id)
 const storageKey = 'locus-ink.scene.v1'
@@ -139,10 +140,12 @@ function selection(scene, checked) {
     ['Rotation', 'rotation', selected.transform.rotation, (next, value) => { next.transform.rotation = value }],
     ['Opacity', 'opacity', selected.paint.opacity, (next, value) => { next.paint.opacity = value }],
     ['Z order', 'z', selected.z, (next, value) => { next.z = value }],
-    ['Line width', 'width', selected.paint.width, (next, value) => { next.paint.width = value }],
     ['X scale', 'scale-x', selected.transform.scale[0], (next, value) => { next.transform.scale[0] = value }],
     ['Y scale', 'scale-y', selected.transform.scale[1], (next, value) => { next.transform.scale[1] = value }]
   ]
+  if (selected.kind === 'stroke') {
+    fields.push(['Line width', 'width', selected.paint.width, (next, value) => { next.paint.width = value }])
+  }
   if (selected.kind !== 'ellipse') {
     fields.push(['Domain start', 'domain-start', selected.domain[0], (next, value) => { next.domain[0] = value }],
       ['Domain end', 'domain-end', selected.domain[1], (next, value) => { next.domain[1] = value }])
@@ -260,6 +263,8 @@ function setReference(image, label) {
 
 async function loadReference(file) {
   if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 8_000_000) throw Error('Choose a PNG, JPEG, or WebP under 8 MB.')
+  const [width, height] = imageDimensions(await file.arrayBuffer(), file.type)
+  if (width < 1 || height < 1 || width * height > 16_000_000) throw Error('Choose an image under 16 megapixels.')
   const bitmap = await createImageBitmap(file)
   try {
     const canvas = document.createElement('canvas')

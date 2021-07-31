@@ -1,0 +1,17 @@
+digraph locus {
+  graph [rankdir=LR, nodesep=0.27, ranksep=0.37, bgcolor="#fcfaf5", pad=0.17];
+  node [shape=box, style="rounded,filled", fillcolor="#eee8db", color="#b3a58e", fontname="Helvetica", fontsize=12, margin="0.15,0.09"];
+  edge [color="#9e543e", arrowsize=0.67];
+  Flat [label="Registered small RGB grid"];
+  Regions [label="Connected pigment regions"];
+  Edges [label="Trace boundary cycles"];
+  Moments [label="Moment ellipses or open strokes"];
+  Fourier [label="Fit bounded Fourier coefficients"];
+  AST [label="Editable region AST"];
+  Flat -> Regions;
+  Regions -> Edges;
+  Regions -> Moments;
+  Edges -> Fourier;
+  Fourier -> AST;
+  Moments -> AST;
+}

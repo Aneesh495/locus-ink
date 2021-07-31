@@ -1,0 +1,17 @@
+digraph locus {
+  graph [rankdir=LR, nodesep=0.27, ranksep=0.37, bgcolor="#fcfaf5", pad=0.17];
+  node [shape=box, style="rounded,filled", fillcolor="#eee8db", color="#b3a58e", fontname="Helvetica", fontsize=12, margin="0.15,0.09"];
+  edge [color="#9e543e", arrowsize=0.67];
+  Prior [label="Motif production"];
+  Region [label="Moment and harmonic scenes"];
+  Proxy [label="Bilinear registration"];
+  Render [label="Fresh renderer score"];
+  Winner [label="Selected program"];
+  Pareto [label="Measured Pareto set"];
+  Prior -> Proxy;
+  Prior -> Render;
+  Proxy -> Render;
+  Region -> Render;
+  Render -> Winner;
+  Render -> Pareto;
+}

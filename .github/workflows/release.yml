@@ -1,0 +1,67 @@
+name: Publish verified preview
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Preview tag
+        required: true
+        type: string
+      sha:
+        description: Exact main SHA
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: locus-preview-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TAG: ${{ inputs.tag }}
+      SOURCE: ${{ inputs.sha }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Validate dispatch inputs
+        shell: bash
+        run: |
+          [[ "${{ github.ref }}" == "refs/heads/main" ]]
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview\.[0-9]+$ ]]
+          [[ "$SOURCE" == "$GITHUB_SHA" ]]
+          [[ "$SOURCE" == "$(git rev-parse HEAD)" ]]
+          [[ -z "$(git ls-remote origin "refs/tags/$TAG")" ]]
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo 'The release already exists.' >&2
+            exit 1
+          fi
+      - name: Build and replay the exact source archive
+        run: npm run release -- "$TAG" "$SOURCE" "$RUNNER_TEMP/locus-assets"
+      - name: Stage and publish GitHub release
+        run: |
+          stage="$RUNNER_TEMP/locus-assets"
+          gh release create "$TAG" --target "$SOURCE" --draft --prerelease --title "Locus Ink $TAG" --notes-file "$stage/release-notes.md" "$stage/"*
+          gh release view "$TAG" --json isDraft,isPrerelease,assets --jq '.isDraft and .isPrerelease and ((.assets | length) == 6)' | grep -Fx true
+          gh release edit "$TAG" --draft=false
+      - name: Verify released archive downloads
+        run: |
+          mkdir "$RUNNER_TEMP/locus-download"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/locus-download"
+          cd "$RUNNER_TEMP/locus-download"
+          sha256sum -c SHA256SUMS
+          test "$(cat source-revision.txt)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
+          gh release view "$TAG" --json isDraft,isPrerelease,url --jq 'select(.isDraft == false and .isPrerelease == true).url' | tee -a "$GITHUB_STEP_SUMMARY"
+          tar -xzf "locus-ink-$TAG-studio.tar.gz"
+          cd locus-ink
+          npm run bootstrap
+          npm run demo -- --out "$RUNNER_TEMP/locus-post-publish-demo"
+          node src/cli.js check --scene "$RUNNER_TEMP/locus-post-publish-demo/revised.scene.json" --equations "$RUNNER_TEMP/locus-post-publish-demo/revised.expressions.json"

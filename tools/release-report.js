@@ -32,7 +32,8 @@ const report = [
   '- ' + verification.programs + ' conformance programs and ' + verification.negativeControls.length + ' rehashed negative controls.',
   '- ' + training.runs.length + ' scratch models, ' + training.runs[0].steps + ' updates per seed, ' + verification.targets +
     ' held-out synthetic targets. Validation selected seed ' + training.selected + '.',
-  '- ' + gallery.items.length + ' editable gallery programs with independent equation replay. Maximum RGB MAE across the gallery was ' +
+  '- ' + gallery.items.length + ' editable gallery programs (' + Math.min(...gallery.items.map(item => item.layers)) + ' to ' +
+    Math.max(...gallery.items.map(item => item.layers)) + ' layers) with independent equation replay. Maximum RGB MAE was ' +
     Math.max(...gallery.items.map(item => item.rendererDelta)).toFixed(5) + '.',
   '- The Chrome workflow rotated petals and changed the count from ' + browser.startPetals + ' to ' + browser.endPetals +
     ' while preserving ' + browser.protectedLayers + ' outlines. Chrome replay RGB MAE was ' + browser.replayColorMAE.toFixed(5) + '.',

@@ -173,5 +173,5 @@ try {
     browser.kill()
     await Promise.race([exited, delay(3000)])
   }
-  await rm(profile, {recursive: true, force: true})
+  await rm(profile, {recursive: true, force: true, maxRetries: 12, retryDelay: 125})
 }

@@ -1,7 +1,7 @@
 import {assert, mul, v} from './ast.js'
 import {baseScene, layer, validate} from './scene.js'
 import {illustration, motifs, palettes} from './art.js'
-import {borderColor, components, distance, hexColor, resample} from './observation.js'
+import {borderColor, components, distance, hexColor, mask, resample} from './observation.js'
 import {raster, colorMAE, rgb} from './raster.js'
 import {checkModel, clamp, proposal} from './proposal.js'
 import {register} from './registration.js'
@@ -88,6 +88,39 @@ export function rasterBaseline(image, budget) {
   return {width: image.width, height: image.height, pixels: data, units: cells ** 2}
 }
 
+// One-pixel tolerance keeps near-aligned, thin features visible in the search score.
+function coverageLoss(expected, actual, width, height) {
+  let missing = 0
+  let added = 0
+  let expectedCount = 0
+  let actualCount = 0
+  function nearby(mask, x, y) {
+    for (let dy = -1; dy <= 1; dy++) {
+      const row = y + dy
+      if (row < 0 || row >= height) continue
+      for (let dx = -1; dx <= 1; dx++) {
+        const column = x + dx
+        if (column >= 0 && column < width && mask[row * width + column]) return true
+      }
+    }
+    return false
+  }
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x
+      if (expected[i]) {
+        expectedCount++
+        missing += Number(!nearby(actual, x, y))
+      }
+      if (actual[i]) {
+        actualCount++
+        added += Number(!nearby(expected, x, y))
+      }
+    }
+  }
+  return 0.65 * missing / Math.max(1, expectedCount) + 0.35 * added / Math.max(1, actualCount)
+}
+
 function shapeStats(scene) {
   const {nodes, samples} = validate(scene)
   return {layers: scene.layers.length, nodes, samples, editable: scene.layers.filter(entry => !entry.locked).length,
@@ -114,13 +147,18 @@ export function reconstruct({text = '', image, model, method = 'learned', maxLay
   const motifNames = request.motif ? [request.motif] : learned ? learned.choices.map(item => item.motif) : motifs
   const counts = [...new Set([request.count ?? learned?.count ?? 8, 8, 10, 6, 12])]
     .filter(value => request.count === undefined || value === request.count)
+  const imageOnly = Boolean(target && !text.trim())
+  const foreground = imageOnly ? mask(target, borderColor(target), 40) : null
+  const specialized = imageOnly && learned?.choices[0].probability >= 0.55
   const options = []
   for (let index = 0; index < candidates; index++) {
-    const motif = motifNames[index % motifNames.length]
+    const rank = specialized && index !== 1 ? 0 : index % motifNames.length
+    const motif = motifNames[rank]
     const round = Math.floor(index / motifNames.length)
-    options.push({motif, count: counts[round % counts.length],
-      palette: paletteNames[Math.floor(round / counts.length) % paletteNames.length],
-      phase: learned ? (index % 2 ? 0 : learned.phase) : (index % 2 ? -0.21 : 0)})
+    const offset = [0, 0, 2, -2, 1, -1, 3, -3, 4, -4][index]
+    const count = specialized ? clamp(counts[0] + offset, 4, 12) : counts[round % counts.length]
+    const phase = learned ? (index % 2 ? 0 : learned.phase) : (index % 2 ? -0.21 : 0)
+    options.push({motif, count, palette: paletteNames[Math.floor(round / counts.length) % paletteNames.length], phase})
   }
   const rows = []
   let winner
@@ -131,8 +169,10 @@ export function reconstruct({text = '', image, model, method = 'learned', maxLay
     const render = target ? raster(scene, target.width, target.height, 1) : null
     const renderMs = performance.now() - start
     const error = target ? colorMAE(target, render) : 0
-    const score = error + 0.000002 * stats.nodes
-    const row = {id, ...stats, colorMAE: error, renderMs, score, registration}
+    const coverage = foreground ? coverageLoss(foreground, mask(render, rgb(scene.palette[scene.background]), 40),
+      target.width, target.height) : 0
+    const score = error + 0.10 * coverage + (imageOnly ? 0.000001 : 0.000002) * stats.nodes
+    const row = {id, ...stats, colorMAE: error, coverageLoss: coverage, renderMs, score, registration}
     rows.push(row)
     if (!winner || score < winner.row.score) winner = {scene, row}
   }

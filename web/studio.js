@@ -1,6 +1,6 @@
 import {illustration, replacePetalCount} from '../src/art.js'
 import {tau} from '../src/ast.js'
-import {desmos, equation} from '../src/desmos.js'
+import {desmos, desmosImport, equation} from '../src/desmos.js'
 import {Editor} from '../src/editor.js'
 import {resample} from '../src/observation.js'
 import {raster} from '../src/raster.js'
@@ -14,6 +14,7 @@ const defaultScene = () => illustration('bloom', {count: 8})
 const expressions = type => ({
   scene: ['.scene.json', 'application/json', () => json(editor.scene)],
   equations: ['.expressions.json', 'application/json', () => json(desmos(editor.scene))],
+  desmos: ['.desmos-import.js', 'text/javascript', () => desmosImport(editor.scene)],
   svg: ['.svg', 'image/svg+xml', () => svg(editor.scene)],
   trace: ['.derivation.json', 'application/json', () => json(report)]
 })[type]
@@ -325,7 +326,10 @@ function startFit() {
     const {scene, trace} = data.result
     report = trace
     example = null
-    replace(scene, 'Reconstructed ' + scene.layers.length + ' equations from ' + (trace.input === 'combined' ? 'text and image' : trace.input) + '.')
+    const message = trace.intentStatus === 'reference-only' ?
+      'Reconstructed from the reference. The description is outside the supported motifs.' :
+      'Reconstructed ' + scene.layers.length + ' equations from ' + (trace.input === 'combined' ? 'text and image' : trace.input) + '.'
+    replace(scene, message)
     reportRevision = editor.revision
     redraw()
     markExample()

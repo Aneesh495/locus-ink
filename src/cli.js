@@ -2,7 +2,7 @@
 import {parseArgs} from 'node:util'
 import {assert} from './ast.js'
 import {illustration, replacePetalCount} from './art.js'
-import {desmos} from './desmos.js'
+import {desmos, desmosImport} from './desmos.js'
 import {boundedFile, digest, png, ppm, pretty, readPPM, writeBundle} from './files.js'
 import {reconstruct} from './fit.js'
 import {raster, colorMAE} from './raster.js'
@@ -39,7 +39,7 @@ export function bundle(scene) {
   const comparison = colorMAE(raster(scene, 128), renderEquations(data, 128))
   assert(comparison <= 0.004, 'export', 'equation replay exceeds color tolerance', 'EXPORT_MISMATCH')
   return {'scene.json': pretty(scene), 'expressions.json': pretty(data), 'art.svg': svg(scene),
-    'art.png': png(image), 'export-check.json': pretty({colorMAE: comparison, size: 128, antialias: 2, tolerance: 0.004})}
+    'art.png': png(image), 'desmos-import.js': desmosImport(scene), 'export-check.json': pretty({colorMAE: comparison, size: 128, antialias: 2, tolerance: 0.004})}
 }
 
 async function main() {
@@ -91,7 +91,7 @@ async function main() {
       const revised = bundle(changed)
       entries = {...bundle(result.scene), 'reference.ppm': ppm(reference), 'reference.png': png(reference),
         'derivation.json': pretty(result.trace), 'revised.scene.json': revised['scene.json'],
-        'revised.expressions.json': revised['expressions.json'], 'revised.svg': revised['art.svg'],
+        'revised.expressions.json': revised['expressions.json'], 'revised.desmos-import.js': revised['desmos-import.js'], 'revised.svg': revised['art.svg'],
         'revised.png': revised['art.png'], 'revised.export-check.json': revised['export-check.json']}
       break
     }

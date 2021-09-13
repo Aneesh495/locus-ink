@@ -11,7 +11,7 @@ const sides = [
   {neighbor: left, corners: [[0, 1], [0, 0]]}
 ]
 
-function outerBoundary(region, width, height) {
+export function traceBoundaries(region, width, height) {
   const occupied = new Set(region.points)
   const outgoing = new Map()
   const edges = []
@@ -52,15 +52,19 @@ function outerBoundary(region, width, height) {
         priority.indexOf((b.direction - direction + 4) % 4))[0]
     }
   }
-  const positive = cycles.filter(cycle => cycle.area > 0).sort((a, b) => b.area - a.area)
-  const inner = -cycles.filter(cycle => cycle.area < 0).reduce((sum, cycle) => sum + cycle.area, 0)
-  if (positive.length === 0 || positive[0].area < 0.8 * region.area || inner > 0.08 * region.area) return null
-  return positive[0].points
+  return cycles
 }
 
 export function contour(region, width, height, order) {
-  const ring = outerBoundary(region, width, height)
-  if (!ring || ring.length < 7) return null
+  const cycles = traceBoundaries(region, width, height)
+  const positive = cycles.filter(cycle => cycle.area > 0).sort((a, b) => b.area - a.area)
+  const inner = -cycles.filter(cycle => cycle.area < 0).reduce((sum, cycle) => sum + cycle.area, 0)
+  if (positive.length === 0 || positive[0].area < 0.8 * region.area || inner > 0.08 * region.area) return null
+  return harmonicRing(positive[0].points, width, height, order)
+}
+
+export function harmonicRing(ring, width, height, order) {
+  if (ring.length < 7) return null
   const samples = 96
   const points = Array.from({length: samples}, (_, i) => {
     const distance = i * (ring.length - 1) / samples

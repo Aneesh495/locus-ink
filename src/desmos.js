@@ -58,3 +58,48 @@ export function desmos(scene) {
     }))
   }
 }
+
+// The calculator's line width is measured in pixels. Calibrate to a square
+// 256px rendition of the same math bounds, independently of browser zoom.
+export const DESMOS_SIZE = 256
+
+export function desmosRows(document) {
+  const [left, right, bottom, top] = document.viewport
+  const scale = DESMOS_SIZE / Math.max(right - left, top - bottom)
+  const paint = row => ({
+    type: 'expression',
+    latex: row.latex,
+    color: row.color,
+    fill: row.mode === 'fill',
+    fillOpacity: row.opacity,
+    lines: row.mode === 'line',
+    lineOpacity: row.mode === 'line' ? row.opacity : 0,
+    points: false,
+    lineWidth: Number(num(row.width * scale)),
+    ...(row.domain && {parametricDomain: {min: num(row.domain[0]), max: num(row.domain[1])}})
+  })
+  const paper = paint({latex: 'y\\le 257', color: document.paper, opacity: 1, width: 1, mode: 'fill'})
+  return [
+    {...paper, id: 'locus_paper'},
+    ...document.expressions.map((row, index) => ({...paint(row), id: 'locus_' + (index + 1)}))
+  ]
+}
+
+export function desmosImport(scene) {
+  const document = desmos(scene)
+  const [left, right, bottom, top] = document.viewport
+  return '// Locus Ink. Run in a blank Desmos Graphing Calculator tab to import editable formulas.\n' +
+    '(() => {\n' +
+    '  if (location.origin !== "https://www.desmos.com" || !/^\\/calculator\\/?$/.test(location.pathname)) {\n' +
+    '    throw Error("Open a blank calculator at https://www.desmos.com/calculator.");\n' +
+    '  }\n' +
+    '  const calculator = globalThis.Calc;\n' +
+    '  if (!calculator?.setExpressions) throw Error("Wait for the graphing calculator to load.");\n' +
+    '  if (calculator.getExpressions().some(row => row.type !== "expression" || row.latex)) {\n' +
+    '    throw Error("Open an empty calculator so your current graph is preserved.");\n' +
+    '  }\n' +
+    '  calculator.updateSettings({showGrid:false,showXAxis:false,showYAxis:false,degreeMode:false,invertedColors:false});\n' +
+    '  calculator.setMathBounds(' + JSON.stringify({left, right, bottom, top}) + ');\n' +
+    '  calculator.setExpressions(' + JSON.stringify(desmosRows(document)) + ');\n' +
+    '})();\n'
+}

@@ -14,14 +14,18 @@ Color MAE is mean absolute RGB-channel error in the range 0 to 1. IoU thresholds
 
 The initial moment-only development run did not show a consistent reconstruction improvement from the learned proposals. Candidate seeding, explicit prompt constraints and color segmentation can dominate the held-out pixel score. Preview 2 adds a one-pixel tolerant foreground loss to preserve thin detail in image-only fits and spends more of the same candidate cap on a confident motif. On the 20 image-only development replays, the shipped seed’s mean boundary error went from 1.053 to 0.865 pixels. RGB MAE rose from 0.02169 to 0.02182 and mean layer count rose from 8.55 to 11.1. The release retains each target and method so these tradeoffs are visible.
 
+## Artist and calculator checks
+
+The frozen artist corpus adds 24 licensed objects across two visual styles, tested in 72 modality cases. It is separate from synthetic training and validation. The live calculator check records six imports with 209 graphable art expressions. [Artist-held-out report](artist-holdout.md), [Desmos workflow](desmos.md).
+
 ## Scope by gate
 
 | Gate | Preview evidence | Open item |
 | --- | --- | --- |
 | G01 | 1,200 legal and 1,200 illegal programs; direct endpoint oracle, raster clipping, integer-grid unit circle and open-stroke fixture. | Conformance covers the v1 grammar and budgets. |
-| G02 | Three scratch runs, shared candidate and work caps, held-out color/IoU/boundary/editability comparisons and training traces. | Paired human-authored training set, stronger baselines and actual compute/complexity matching. |
-| G03 | Twenty frozen synthetic gallery selections across all input modes. Each packages the editable scene, reference, export, replay and a verified edit. | Independent motif families, artist-held-out styles and open-ended compositions. |
-| G04 | Independent LaTeX lexer, parser and evaluator, fixed-sample equation replay and six rehashed negative controls. | Exact visual equivalence in the public Desmos application is separate from the subset replay. |
+| G02 | Three scratch runs, shared candidate and work caps, held-out color/IoU/boundary/editability comparisons and training traces. | Licensed human-authored training pairs and matched actual compute and symbol counts. An adaptive tiling baseline now runs at the selected layer count on the artist suite. |
+| G03 | Twenty frozen synthetic gallery selections across all input modes. Each packages the editable scene, reference, export, replay and a verified edit. | Independent artist styles and motifs are now covered for image reconstruction. Unseen text-only objects and richer open-ended composition remain open. |
+| G04 | Independent LaTeX lexer, parser and evaluator, fixed-sample equation replay and six rehashed negative controls. | Six public Desmos imports also pass a bounded raster comparison with expression and style readback. This verifies the scoped live subset. |
 | G05 | Chrome rotates petals and changes count from 8 to 12 while preserving the two protected outlines. The release measures preview and export replay duration. | Coverage is the documented flower workflow. |
 
 The graphics paper motivates separating a differentiable proxy from a re-rendered check. Locus Ink differentiates bilinear registration and scalar curves. It does not use the paper's differentiable visibility estimator. [Differentiable Vector Graphics Rasterization](https://people.csail.mit.edu/tzumao/diffvg/).

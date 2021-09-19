@@ -31,6 +31,10 @@ if node src/cli.js check --scene "$scratch/locus-ink-demo/scene.json" --equation
 fi
 
 node tools/browser.js "$evidence/browser"
+node tools/desmos-live.js "$evidence/desmos-live"
+node tools/verify-desmos.js "$evidence/desmos-live" "$sha" > "$evidence/desmos-verification.json"
+node tools/artist-eval.js "$evidence/artist-holdout"
+node tools/verify-artist.js "$evidence/artist-holdout" "$sha" > "$evidence/artist-verification.json"
 node tools/acceptance.js "$evidence/acceptance"
 node tools/verify.js "$evidence/acceptance" "$sha" > "$evidence/verification.json"
 cp docs/data-license.md "$evidence/DATA-LICENSE.md"
@@ -38,10 +42,15 @@ cat > "$evidence/README.txt" <<'INSTRUCTIONS'
 The acceptance folder has the exact-source campaign on the platform in its manifest.
 The browser folder contains the Chrome operator run, saved scene, equations and screenshots.
 The verification.json file records the replay verdict and semantic negative controls.
+The desmos-live folder contains captures and readbacks from the public Desmos Graphing Calculator.
+The artist-holdout folder contains 72 cases across 24 licensed artist references, with license texts and provenance.
+Each folder includes source-bound data. Desmos and artist verdicts are in the top-level verification reports.
 
 From the extracted studio archive on the platform in acceptance/manifest.json:
   npm run bootstrap
   npm run verify -- /path/to/locus-ink-evidence/acceptance FULL_SOURCE_SHA
+  node tools/verify-desmos.js /path/to/locus-ink-evidence/desmos-live FULL_SOURCE_SHA
+  node tools/verify-artist.js /path/to/locus-ink-evidence/artist-holdout FULL_SOURCE_SHA
 Use the SHA from source-revision.txt or the campaign manifest.
 INSTRUCTIONS
 tar -czf "$scratch/assets/locus-ink-$tag-evidence.tar.gz" -C "$scratch" locus-ink-evidence

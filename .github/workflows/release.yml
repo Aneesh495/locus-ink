@@ -62,7 +62,10 @@ jobs:
           gh release view "$TAG" --json isDraft,isPrerelease --jq '(.isDraft == false and .isPrerelease == true)' | grep -Fx true
           gh release view "$TAG" --json url --jq .url | tee -a "$GITHUB_STEP_SUMMARY"
           tar -xzf "locus-ink-$TAG-studio.tar.gz"
+          tar -xzf "locus-ink-$TAG-evidence.tar.gz"
           cd locus-ink
           npm run bootstrap
+          node tools/verify-desmos.js ../locus-ink-evidence/desmos-live "$SOURCE"
+          node tools/verify-artist.js ../locus-ink-evidence/artist-holdout "$SOURCE"
           npm run demo -- --out "$RUNNER_TEMP/locus-post-publish-demo"
           node src/cli.js check --scene "$RUNNER_TEMP/locus-post-publish-demo/revised.scene.json" --equations "$RUNNER_TEMP/locus-post-publish-demo/revised.expressions.json"

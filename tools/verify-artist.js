@@ -7,7 +7,7 @@ import {manifest, revision} from './provenance.js'
 const dir = process.argv[2] || '.evidence/artist-holdout'
 const expectedSource = process.argv[3] || revision()
 const capturedManifest = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8'))
-const replay = await artistCampaign()
+const replay = await artistCampaign(expectedSource)
 const names = Object.keys(replay.files).concat('report.json').sort()
 assert.deepEqual((await readdir(dir)).sort(), [...names, 'manifest.json'].sort())
 const captured = Object.fromEntries(await Promise.all(names.map(async name => [name, await readFile(join(dir, name))])))

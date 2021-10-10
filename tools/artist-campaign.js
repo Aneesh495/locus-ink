@@ -83,7 +83,7 @@ export function summarizeArtist(rows) {
   }
 }
 
-export async function artistCampaign() {
+export async function artistCampaign(source = revision()) {
   assert.equal(corpus.version, 1)
   assert.deepEqual(corpus.modes, modes)
   assert.equal(corpus.records.length, 24)
@@ -141,7 +141,7 @@ export async function artistCampaign() {
     }
   }
   files['fixtures.json'] = pretty(corpus)
-  return {files, report: {version: 1, source: revision(), corpus: corpus.id, budget: evaluationBudget,
+  return {files, report: {version: 1, source, corpus: corpus.id, budget: evaluationBudget,
     platform: {node: process.version, platform: process.platform, arch: process.arch}, rows, ...summarizeArtist(rows)}}
 }
 

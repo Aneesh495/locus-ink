@@ -38,13 +38,31 @@ function semanticReport(contents) {
   return report
 }
 
-function checkFiles(files, expected) {
-  for (const [name, original] of Object.entries(expected)) {
-    assert.equal(Buffer.compare(files[name], Buffer.from(original)), 0, 'artist artifact identity for ' + name)
+function sameScene(actual, expected) {
+  if (typeof expected === 'number') {
+    return Number.isFinite(actual) && Math.abs(actual - expected) <=
+      16 * Number.EPSILON * Math.max(1, Math.abs(expected))
   }
+  if (!expected || typeof expected !== 'object') return actual === expected
+  if (!actual || typeof actual !== 'object' || Array.isArray(actual) !== Array.isArray(expected)) return false
+  const keys = Object.keys(expected)
+  return Object.keys(actual).length === keys.length &&
+    keys.every(key => Object.hasOwn(actual, key) && sameScene(actual[key], expected[key]))
 }
 
 const report = semanticReport(captured['report.json'])
+const samePlatform = Object.entries(replay.report.platform).every(([key, value]) => report.platform[key] === value)
+
+function checkFiles(files, expected) {
+  for (const [name, original] of Object.entries(expected)) {
+    if (!samePlatform && name.endsWith('.scene.json')) {
+      assert(sameScene(JSON.parse(files[name]), JSON.parse(original)), 'artist scene geometry for ' + name)
+    } else {
+      assert.equal(Buffer.compare(files[name], Buffer.from(original)), 0, 'artist artifact identity for ' + name)
+    }
+  }
+}
+
 checkFiles(captured, replay.files)
 
 const removed = JSON.parse(captured['report.json'])
@@ -58,5 +76,13 @@ const other = replay.report.rows.filter(row => row.edit)[2].id + '.png'
 const modified = {...captured, [picture]: captured[other]}
 integrity(modified, {...capturedManifest, [picture]: manifest(modified)[picture]})
 assert.throws(() => checkFiles(modified, replay.files), /artist artifact identity/)
+const changedScene = replay.report.rows.find(row => row.edit).id + '.scene.json'
+const geometry = JSON.parse(captured[changedScene])
+geometry.layers[0].transform.offset[0] += 0.01
+const alteredGeometry = {...captured, [changedScene]: Buffer.from(JSON.stringify(geometry))}
+integrity(alteredGeometry, {...capturedManifest, [changedScene]: manifest(alteredGeometry)[changedScene]})
+assert.throws(() => checkFiles(alteredGeometry, replay.files), /artist (scene geometry|artifact identity)/)
 console.log(JSON.stringify({verified: true, source: report.source, cases: report.rows.length, edits: report.visualEditsVerified,
-  unsupportedText: report.unsupportedText, rejectedRehashedControls: ['omitted artist task', 'altered artist render']}))
+  sceneReplay: samePlatform ? 'byte-exact' : 'numeric scene comparison',
+  unsupportedText: report.unsupportedText,
+  rejectedRehashedControls: ['omitted artist task', 'altered artist render', 'changed artist scene geometry']}))

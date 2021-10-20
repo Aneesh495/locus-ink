@@ -18,4 +18,4 @@ node tools/artist-eval.js .evidence/artist-holdout
 node tools/verify-artist.js .evidence/artist-holdout
 ```
 
-The verifier replays the fixture identities, exact scene and rendered evidence, and deterministic metrics. It also checks that a removed target or a substituted render fails even after rehashing.
+The verifier replays the fixture identities, exported equations, PNG bytes, and deterministic metrics. It compares scene bytes on the capture platform and allows roundoff within 16 machine epsilons per coefficient on another platform. A removed target, substituted render, or changed scene geometry fails even after rehashing.

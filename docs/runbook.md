@@ -11,9 +11,9 @@
 | Train checkpoints locally | `npm run train -- .evidence/training` |
 | Generate a new evidence directory | `npm run acceptance -- .evidence/acceptance` |
 | Replay that directory | `npm run verify -- .evidence/acceptance` |
-| Package an exact local source commit | `npm run release -- v0.1.0-preview.3 <40-character-sha> <new-directory>` |
+| Package an exact local source commit | `npm run release -- v0.1.0-preview.4 <40-character-sha> <new-directory>` |
 
-Override Chrome with the `LOCUS_CHROME` executable path. The browser harness uses an isolated profile and a loopback server. Reproduce the Linux release evidence on the recorded Node version, platform and CPU architecture for exact floating-point and PNG byte comparisons. The software also runs natively on macOS with the pinned runtime.
+Override Chrome with the `LOCUS_CHROME` executable path. The browser harness uses an isolated profile and a loopback server. Use the recorded Node version, platform and CPU architecture to reproduce the full synthetic campaign byte for byte. The artist verifier permits only bounded scene coefficient roundoff on a different platform and checks the equations and PNG bytes exactly. The software also runs natively on macOS with the pinned runtime.
 
 The release workflow stages packages from a Git archive of the dispatched revision, runs a clean demo and invalid-input exercise, runs Chrome and the acceptance replay, and publishes a prerelease after checksum staging. Public downloads include `SHA256SUMS` and the exact Git revision. Check the hashes with `sha256sum -c SHA256SUMS` or `shasum -a 256 -c SHA256SUMS`. A checksum verifies bytes.
 

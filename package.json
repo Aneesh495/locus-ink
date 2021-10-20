@@ -1,6 +1,6 @@
 {
   "name": "locus-ink",
-  "version": "0.1.0-preview.3",
+  "version": "0.1.0-preview.4",
   "private": true,
   "type": "module",
   "engines": {"node": ">=24.21.0 <25"},

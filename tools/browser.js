@@ -97,12 +97,24 @@ try {
     await send('Emulation.setDeviceMetricsOverride', {width: 412, height: 892, deviceScaleFactor: 1, mobile: true})
     assert(await run('document.documentElement.scrollWidth <= innerWidth'))
     await screenshot('studio-mobile.png')
+    await send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false})
+    await click('composition-example')
+    await click('fit')
+    await status('6 equations from text.')
+    const composed = await state()
+    assert.equal(composed.title, 'Harbor light')
+    const [towerX, towerY] = composed.layers.find(layer => layer.id === 'tower').transform.offset
+    assert(towerX === 0 && Math.abs(towerY + 1.7) < 1e-12)
+    assert(composed.layers.find(layer => layer.id === 'base').locked)
+    const composition = await download('desmos', 'harbor-light.desmos-import.js')
+    assert.equal(composition.toString(), desmosImport(composed))
+    await screenshot('studio-composition.png')
     await rm(invalid)
     const errors = events.filter(event => event.method === 'Runtime.exceptionThrown')
     assert.equal(errors.length, 0, JSON.stringify(errors))
     const result = {version: 1, browser: await run('navigator.userAgent'), motions: ['load PNG', 'fit text and image',
       'rotate petals', 'change petal count', 'recolor', 'undo and redo', 'export scene and equations', 'reject invalid scene',
-      'reopen export', 'reload', 'mobile viewport'], previewMs: observedPreviewMs, replayColorMAE: delta,
+      'reopen export', 'reload', 'mobile viewport', 'compile and export a composition'], previewMs: observedPreviewMs, replayColorMAE: delta,
       startPetals: 8, endPetals: 12, protectedLayers: before.layers.filter(layer => layer.locked).length}
     await writeFile(join(output, 'browser.json'), pretty(result))
     console.log(JSON.stringify(result))

@@ -1,4 +1,5 @@
 import {assert, fields, number, inspect, compile, tau} from './ast.js'
+import {checkPolygon, MAX_VERTICES} from './polygon.js'
 
 export const LIMITS = Object.freeze({layers: 96, parameters: 256, palette: 32, nodes: 18000,
   samples: 130000, bytes: 1024 * 1024, raster: 512, subpixels: 4, tolerance: 0.07})
@@ -78,7 +79,7 @@ export function validate(scene) {
     str(layer.label, 80, path + '.label')
     assert(typeof layer.locked === 'boolean' && Number.isInteger(layer.z), path, 'invalid layer metadata')
     number(layer.z, -1000, 1000, path + '.z')
-    assert(['stroke', 'region', 'ellipse'].includes(layer.kind), path, 'unknown primitive')
+    assert(['stroke', 'region', 'ellipse', 'polygon'].includes(layer.kind), path, 'unknown primitive')
     domain(layer.domain, -tau, tau, path + '.domain')
     const transform = layer.transform
     fields(transform, ['offset', 'scale', 'rotation'], path + '.transform')
@@ -90,7 +91,18 @@ export function validate(scene) {
     assert(hasColor(paint.color), path + '.color', 'unknown color')
     number(paint.opacity, 0.01, 1, path + '.opacity')
     number(paint.width, 0.015, 20, path + '.width')
-    assert(Array.isArray(layer.equations) && layer.equations.length === 2, path, 'expected two scalars')
+    assert(Array.isArray(layer.equations) && layer.equations.length === 2, path, 'expected two equation components')
+    if (layer.kind === 'polygon') {
+      const [xs, ys] = layer.equations
+      assert(Array.isArray(xs) && Array.isArray(ys) && xs.length === ys.length && xs.length <= MAX_VERTICES,
+        path, 'polygon coordinates must have matching lengths within the vertex limit')
+      assert(layer.domain[0] === 0 && layer.domain[1] === tau, path, 'polygon requires the full period')
+      const vertices = checkPolygon(xs.map((x, i) => [x, ys[i]]), 256, path)
+      budget.nodes += 2 * vertices.length
+      samples += vertices.length + 1
+      assert(budget.nodes <= budget.limit && samples <= LIMITS.samples, path, 'polygon exceeds work budget', 'WORK_LIMIT')
+      return {layer, position, vertices, segments: vertices.length, curvature: 0}
+    }
     const scope = new Map(env)
     if (layer.kind !== 'ellipse') scope.set('t', {range: layer.domain, slope: 1, curvature: 0})
     const bounds = layer.equations.map((expr, i) => inspect(expr, scope, budget, path + '.equations.' + i))

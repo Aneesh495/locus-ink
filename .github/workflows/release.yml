@@ -67,5 +67,6 @@ jobs:
           npm run bootstrap
           node tools/verify-desmos.js ../locus-ink-evidence/desmos-live "$SOURCE"
           node tools/verify-artist.js ../locus-ink-evidence/artist-holdout "$SOURCE"
+          node tools/verify-composition.js ../locus-ink-evidence/compositions "$SOURCE"
           npm run demo -- --out "$RUNNER_TEMP/locus-post-publish-demo"
           node src/cli.js check --scene "$RUNNER_TEMP/locus-post-publish-demo/revised.scene.json" --equations "$RUNNER_TEMP/locus-post-publish-demo/revised.expressions.json"

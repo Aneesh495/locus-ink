@@ -12,6 +12,7 @@ The top-level keys are `version`, `title`, `view`, `palette`, `background`, `par
 | Paint | Palette slot, scalar opacity, and line width in world units. Width uses the smaller screen scale. |
 | Stroke | Scalar x(t) and y(t) over the closed parameter interval. No closing segment. |
 | Region | Scalar x(t) and y(t) over the closed interval, closed by a straight chord. Nonzero winding. |
+| Polygon | Two equal arrays of 3 to 16 vertex coordinates. Straight edges and enclosed fill, with a full-period domain marker. |
 | Ellipse | Two positive scalar radii over the full nominal period. Its interior uses a quadratic inequality. |
 | Lock | Protects layer records, viewport, referenced parameters and referenced colors. Unlock is an explicit edit. |
 
@@ -19,7 +20,7 @@ Scalar nodes are numbers or arrays. Operators are `["var","name"]`, `["+",a,b]`,
 
 ## Desmos rows v1
 
-The document carries viewport, paper color, and ordered expressions. Each row has an id, LaTeX, a closed parameter domain or null, color, drawing mode, opacity and width. A null domain is a filled positive quadratic inequality. Parametric rows use `(X(t),Y(t))` with the expression domain carried as metadata. Transforms and current parameter values are substituted. Keep scene JSON for sliders and named palette slots.
+The document carries viewport, paper color, and ordered expressions. Each row has an id, LaTeX, a closed parameter domain or null, color, drawing mode, opacity and width. A null domain represents a filled positive quadratic inequality or a filled polygon. Parametric rows use `(X(t),Y(t))` with the expression domain carried as metadata. Transforms and current parameter values are substituted. Keep scene JSON for sliders and named palette slots.
 
 In the public calculator, paste each LaTeX row, set its parameter domain, and apply the row's fill and color. The paper color belongs to the Locus Ink replay. Style controls and stroke thickness can differ in the public calculator. [Desmos parametric equations](https://help.desmos.com/hc/en-us/articles/4406906208397-Parametric-Equations).
 

@@ -5,6 +5,7 @@ import {borderColor, components, distance, hexColor, mask, resample} from './obs
 import {raster, colorMAE, rgb} from './raster.js'
 import {checkModel, clamp, proposal} from './proposal.js'
 import {register} from './registration.js'
+import {compileComposition, isComposition} from './composition.js'
 import {contour, harmonicRing, traceBoundaries} from './contour.js'
 
 const patterns = [
@@ -175,9 +176,10 @@ function frontier(rows) {
 }
 
 export function reconstruct({text = '', image, model, method = 'learned', maxLayers = 96, candidates = 6} = {}) {
-  assert(text.trim() || image, 'input', 'enter a description or supply a reference')
+  assert(typeof text === 'string' && (text.trim() || image), 'input', 'enter a description or supply a reference')
   assert(['learned', 'handcrafted'].includes(method) && Number.isInteger(candidates) && candidates >= 1 && candidates <= 10 &&
     Number.isInteger(maxLayers) && maxLayers >= 12 && maxLayers <= 96, 'input', 'invalid reconstruction budget')
+  if (isComposition(text)) return compileComposition(text, image, maxLayers)
   const request = intent(text)
   const target = image ? resample(image) : null
   const supported = Boolean(request.motif)

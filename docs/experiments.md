@@ -16,7 +16,7 @@ The initial moment-only development run did not show a consistent reconstruction
 
 ## Artist and calculator checks
 
-The frozen artist corpus adds 24 licensed objects across two visual styles, tested in 72 modality cases. It is separate from synthetic training and validation. The live calculator check records six imports with 209 graphable art expressions. [Artist-held-out report](artist-holdout.md), [Desmos workflow](desmos.md).
+The frozen artist corpus adds 24 licensed objects across two visual styles, tested in 72 modality cases. It is separate from synthetic training and validation. The live calculator check records seven imports with 215 graphable art expressions. [Artist-held-out report](artist-holdout.md), [Desmos workflow](desmos.md).
 
 ## Scope by gate
 
@@ -24,8 +24,8 @@ The frozen artist corpus adds 24 licensed objects across two visual styles, test
 | --- | --- | --- |
 | G01 | 1,200 legal and 1,200 illegal programs; direct endpoint oracle, raster clipping, integer-grid unit circle and open-stroke fixture. | Conformance covers the v1 grammar and budgets. |
 | G02 | Three scratch runs, shared candidate and work caps, held-out color/IoU/boundary/editability comparisons and training traces. | Licensed human-authored training pairs and matched actual compute and symbol counts. An adaptive tiling baseline now runs at the selected layer count on the artist suite. |
-| G03 | Twenty frozen synthetic gallery selections across all input modes. Each packages the editable scene, reference, export, replay and a verified edit. | Independent artist styles and motifs are now covered for image reconstruction. Unseen text-only objects and richer open-ended composition remain open. |
-| G04 | Independent LaTeX lexer, parser and evaluator, fixed-sample equation replay and six rehashed negative controls. | Six public Desmos imports also pass a bounded raster comparison with expression and style readback. This verifies the scoped live subset. |
+| G03 | Twenty frozen synthetic gallery selections across all input modes. Each packages the editable scene, reference, export, replay and a verified edit. | Independent artist styles and motifs are now covered for image reconstruction. Twelve additional explicit composition tests cover new text designs and pigment sampling. Free-form unseen text-only objects remain open. |
+| G04 | Independent LaTeX lexer, parser and evaluator, fixed-sample equation replay and six rehashed negative controls. | Seven public Desmos imports also pass a bounded raster comparison with expression and style readback. This verifies the scoped live subset. |
 | G05 | Chrome rotates petals and changes count from 8 to 12 while preserving the two protected outlines. The release measures preview and export replay duration. | Coverage is the documented flower workflow. |
 
 The graphics paper motivates separating a differentiable proxy from a re-rendered check. Locus Ink differentiates bilinear registration and scalar curves. It does not use the paper's differentiable visibility estimator. [Differentiable Vector Graphics Rasterization](https://people.csail.mit.edu/tzumao/diffvg/).

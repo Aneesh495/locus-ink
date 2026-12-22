@@ -13,7 +13,7 @@ npm run bootstrap
 npm start
 ```
 
-Open [the local studio](http://127.0.0.1:4173). Choose **Use demo reference**, select **Reconstruct scene**, and change **Front petal count** from 8 to 12. The two protected outlines keep their geometry and paint. Rotate the petals, use Undo, and export the scene JSON and equations.
+Open [the local studio](http://127.0.0.1:4173). Choose **Use demo reference**, select **Reconstruct scene**, and change **Front petal count** from 8 to 12. The two protected outlines keep their geometry and paint. Rotate the petals, use Undo, or export an editable [Desmos import script](docs/desmos.md).
 
 ```sh
 npm run demo -- --out .evidence/demo
@@ -29,14 +29,14 @@ Text tokens and compact image measurements feed two trained encoders. The decode
 
 The portable scene stores typed scalars, finite sums, parameter ranges, ordered layers, domains, transforms and palette references. Ellipses are restricted implicit inequalities. Regions use nonzero winding over closed parametric boundaries. Open strokes retain their endpoints. The renderer bounds chord error and clips work to the viewport. A separate parser derives geometry from exported expressions and compares a fixed-grid replay to the scene renderer.
 
-[Architecture and decisions](docs/architecture.md) · [Data contracts](docs/contracts.md) · [Walkthroughs](docs/walkthroughs.md) · [Experiments](docs/experiments.md) · [Operator runbook](docs/runbook.md)
+[Architecture and decisions](docs/architecture.md) · [Data contracts](docs/contracts.md) · [Walkthroughs](docs/walkthroughs.md) · [Experiments](docs/experiments.md) · [Artist holdout](docs/artist-holdout.md) · [Desmos import](docs/desmos.md) · [Operator runbook](docs/runbook.md)
 
 ## Preview coverage
 
 The release evidence contains 2,400 conformance programs, 3 scratch seeds with 8,000 optimizer steps each, 60 synthetic held-out targets, 20 replayable gallery programs and six rehashed semantic negative controls. The Chrome artifact records the mixed-input flower revision, export, undo, persistence and mobile layout.
 
-The text vocabulary and motif grammar are deliberately small. References work best with simple, flat color regions. Thinner details, holes, gradients and complex occlusion can degrade to fewer shapes. The synthetic campaign holds out palettes, phrases and parameter combinations within the four supported motif families. Artist-held-out generalization and a compute-matched comparison against stronger baselines remain open. Desmos rows have been checked by the independent subset parser and need manual entry in the public calculator.
+The text vocabulary and motif grammar are deliberately small. References work best with simple, flat color regions. Thinner details, holes, gradients and complex occlusion can degrade to fewer shapes. The synthetic campaign holds out palettes, phrases and parameter combinations within the four supported motif families. A separate 24-object artist holdout measures visual reconstruction across color and line-art input. The live Desmos check imports six graphs into the public calculator and compares rendered output. Unseen text-only object generation and matched-actual-compute comparisons remain open.
 
 Locus Ink infers equations from visual intent. Lucent evaluates equations already supplied by a user. Stencil stores and exports vector drawing state. Syzygy focuses on computational algebraic geometry. [Lucent](https://github.com/Aneesh495/lucent/blob/02a970c89b4ef36e648fad43759ea48504ac6d4b/README.md), [Stencil](https://github.com/Aneesh495/stencil/blob/06b5687606c44ea6f6d13fed2b45b4249640ac24/README.md), [Syzygy](https://github.com/Aneesh495/syzygy/blob/f7f6b41dd4c797aa30e89ca73a1fe33375eeb658/README.md).
 
-Code is [MIT](LICENSE). The generated research records use [CC0-1.0](docs/data-license.md).
+Code is [MIT](LICENSE). The synthetic research records use [CC0-1.0](docs/data-license.md). Artist holdout inputs and derivatives keep their upstream licenses.

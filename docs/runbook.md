@@ -6,10 +6,12 @@
 | Start the loopback studio | `npm start -- --port 4173` |
 | Run unit and integration tests | `npm test` |
 | Run a standalone Chrome workflow | `node tools/browser.js .evidence/browser` |
+| Verify live Desmos | `node tools/desmos-live.js .evidence/desmos-live` then `node tools/verify-desmos.js .evidence/desmos-live` |
+| Run artist holdout | `node tools/artist-eval.js .evidence/artist-holdout` then `node tools/verify-artist.js .evidence/artist-holdout` |
 | Train checkpoints locally | `npm run train -- .evidence/training` |
 | Generate a new evidence directory | `npm run acceptance -- .evidence/acceptance` |
 | Replay that directory | `npm run verify -- .evidence/acceptance` |
-| Package an exact local source commit | `npm run release -- v0.1.0-preview.2 <40-character-sha> <new-directory>` |
+| Package an exact local source commit | `npm run release -- v0.1.0-preview.3 <40-character-sha> <new-directory>` |
 
 Override Chrome with the `LOCUS_CHROME` executable path. The browser harness uses an isolated profile and a loopback server. Reproduce the Linux release evidence on the recorded Node version, platform and CPU architecture for exact floating-point and PNG byte comparisons. The software also runs natively on macOS with the pinned runtime.
 
@@ -24,4 +26,4 @@ The release workflow stages packages from a Git archive of the dispatched revisi
 - **Process killed during write.** An interrupted process may leave a sibling `.writing` lock and hidden uniquely named staging folder. Confirm that no writer is running and preserve any needed staging contents before removing the stale lock. Retry to a new directory if ownership is unclear.
 - **Storage unavailable.** Browser changes remain in memory for that session. Export scene JSON before closing. For failed CLI writes, free local space or select a destination with capacity.
 
-All research inputs are generated and all training is CPU-only. The operator uses small local evidence directories and isolated temp profiles. Follow the project-wide 5 GB attributable storage cap and 400 GB total machine-used cap when retaining additional runs.
+Training is CPU-only on generated fixtures. The artist evaluation uses licensed external references. The operator uses small local evidence directories and isolated temp profiles. Follow the project-wide 5 GB attributable storage cap and 400 GB total machine-used cap when retaining additional runs.

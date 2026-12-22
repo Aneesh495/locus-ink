@@ -59,7 +59,8 @@ jobs:
           sha256sum -c SHA256SUMS
           test "$(cat source-revision.txt)" = "$SOURCE"
           test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
-          gh release view "$TAG" --json isDraft,isPrerelease,url --jq 'select(.isDraft == false and .isPrerelease == true).url' | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release view "$TAG" --json isDraft,isPrerelease --jq '(.isDraft == false and .isPrerelease == true)' | grep -Fx true
+          gh release view "$TAG" --json url --jq .url | tee -a "$GITHUB_STEP_SUMMARY"
           tar -xzf "locus-ink-$TAG-studio.tar.gz"
           cd locus-ink
           npm run bootstrap

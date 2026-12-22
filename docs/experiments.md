@@ -12,7 +12,7 @@ The learned and handcrafted methods see the same prompts and references and shar
 
 Color MAE is mean absolute RGB-channel error in the range 0 to 1. IoU thresholds foreground distance from each image's own paper color. Boundary error is the symmetric nearest-neighbor distance between thresholded boundary pixels at 48 by 48. Editability reports editable layers and named sliders. It does not rate human editing effort. Model classification accuracy and program reconstruction quality are different measurements. [Metrics](../tools/metrics.js), [benchmark](../tools/campaign.js).
 
-The initial moment-only development run did not show a consistent reconstruction improvement from the learned proposals. Candidate seeding, explicit prompt constraints and color segmentation can dominate the held-out pixel score. The published evidence retains per-method means and the raw rows for inspecting this behavior.
+The initial moment-only development run did not show a consistent reconstruction improvement from the learned proposals. Candidate seeding, explicit prompt constraints and color segmentation can dominate the held-out pixel score. Preview 2 adds a one-pixel tolerant foreground loss to preserve thin detail in image-only fits and spends more of the same candidate cap on a confident motif. On the 20 image-only development replays, the shipped seed’s mean boundary error went from 1.053 to 0.865 pixels. RGB MAE rose from 0.02169 to 0.02182 and mean layer count rose from 8.55 to 11.1. The release retains each target and method so these tradeoffs are visible.
 
 ## Scope by gate
 

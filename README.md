@@ -25,7 +25,7 @@ The CLI accepts binary P6 PPM references. The browser accepts PNG, JPEG, and Web
 
 ## How it works
 
-Text tokens and compact image measurements feed two trained encoders. The decoder ranks four motif families and predicts a repetition count and a phase. A bounded search instantiates candidate scene programs, adjusts translation and scale using a differentiable color-field proxy, and scores fresh renders. Image-only input can also yield open traces, ellipses, or Fourier contours from connected color components. The fit report records the selected program, render loss, symbols, timings, editability, registration and rejected alternatives.
+Text tokens and compact image measurements feed two trained encoders. The decoder ranks four motif families and predicts a repetition count and a phase. A bounded search instantiates candidate scene programs, adjusts translation and scale using a differentiable color-field proxy, and scores fresh renders. Image-only search also checks foreground coverage around nearby pixels to keep thin features. Image-only input can also yield open traces, ellipses, or Fourier contours from connected color components. The fit report records the selected program, render loss, symbols, timings, editability, registration and rejected alternatives.
 
 The portable scene stores typed scalars, finite sums, parameter ranges, ordered layers, domains, transforms and palette references. Ellipses are restricted implicit inequalities. Regions use nonzero winding over closed parametric boundaries. Open strokes retain their endpoints. The renderer bounds chord error and clips work to the viewport. A separate parser derives geometry from exported expressions and compares a fixed-grid replay to the scene renderer.
 

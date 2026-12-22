@@ -9,7 +9,7 @@
 | Train checkpoints locally | `npm run train -- .evidence/training` |
 | Generate a new evidence directory | `npm run acceptance -- .evidence/acceptance` |
 | Replay that directory | `npm run verify -- .evidence/acceptance` |
-| Package an exact local source commit | `npm run release -- v0.1.0-preview.1 <40-character-sha> <new-directory>` |
+| Package an exact local source commit | `npm run release -- v0.1.0-preview.2 <40-character-sha> <new-directory>` |
 
 Override Chrome with the `LOCUS_CHROME` executable path. The browser harness uses an isolated profile and a loopback server. Reproduce the Linux release evidence on the recorded Node version, platform and CPU architecture for exact floating-point and PNG byte comparisons. The software also runs natively on macOS with the pinned runtime.
 

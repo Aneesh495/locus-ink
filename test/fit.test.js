@@ -36,3 +36,14 @@ test('an irregular image-only silhouette produces harmonic equation alternatives
   assert(fit.trace.alternatives.some(alternative => alternative.id === 'segmented-regions'))
   assert(fit.trace.selectedStats.colorMAE < 0.06)
 })
+
+test('image-only search retains fine tidal contours in a frozen noisy fixture', async () => {
+  const {readFile} = await import('node:fs/promises')
+  const {example, observation} = await import('../tools/splits.js')
+  const model = JSON.parse(await readFile(new URL('../models/proposal.json', import.meta.url)))
+  const {render} = observation(example('heldout', 22))
+  const fit = reconstruct({image: render, model, candidates: 4, maxLayers: 80})
+  assert.match(fit.trace.selected, /^coast-/)
+  assert(fit.scene.layers.filter(entry => entry.id.startsWith('wave_')).length >= 6)
+  assert(fit.trace.selectedStats.coverageLoss < 0.20)
+})

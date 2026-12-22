@@ -1,0 +1,32 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {add, cos, tau, v} from '../src/ast.js'
+import {baseScene, layer, readScene, validate} from '../src/scene.js'
+import {ellipseContains, pointAt, polyline} from '../src/geometry.js'
+import {svg} from '../src/svg.js'
+
+test('analytic ellipse, endpoint inclusion and closed interval subdivision', () => {
+  const scene = baseScene('Analytic', {paper: '#ffffff', ink: '#000000'})
+  scene.layers.push(layer('disc', 'Disc', 'ellipse', [2, 1]))
+  const [entry] = validate(scene).compiled
+  assert.deepEqual(pointAt(entry, 0), [2, 0])
+  assert(ellipseContains(entry, 2, 0))
+  assert(!ellipseContains(entry, 2.00001, 0))
+  const points = polyline(entry, 20)
+  assert.deepEqual(points[0], pointAt(entry, 0))
+  assert.deepEqual(points.at(-1), pointAt(entry, tau))
+  assert.match(svg(scene), /<ellipse/)
+})
+
+test('validation checks the whole coefficient range and rejects undeclared payloads', () => {
+  const scene = baseScene('Ranges', {paper: '#ffffff', ink: '#000000'})
+  scene.parameters.push({id: 'r', label: 'Radius', value: 2, range: [1, 4], step: 1})
+  scene.layers.push(layer('disc', 'Disc', 'ellipse', [v('r'), 1]))
+  assert.deepEqual(readScene(JSON.stringify(scene)), scene)
+  scene.layers[0].equations[0] = add(v('r'), -2)
+  assert.throws(() => validate(scene), /stay positive/)
+  scene.layers[0].equations[0] = cos(v('t'))
+  assert.throws(() => validate(scene), /undefined scalar/)
+  scene.image = 'data:image/png;base64,AAAA'
+  assert.throws(() => validate(scene), /expected fields/)
+})

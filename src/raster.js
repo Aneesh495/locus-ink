@@ -1,0 +1,163 @@
+import {assert} from './ast.js'
+import {paths} from './geometry.js'
+import {LIMITS} from './scene.js'
+
+export const rgb = hex => [1, 3, 5].map(offset => Number.parseInt(hex.slice(offset, offset + 2), 16))
+
+function pixelRange(start, end, width) {
+  return [Math.max(0, Math.ceil(start - 0.5)), Math.min(width - 1, Math.floor(end - 0.5))]
+}
+
+function ellipseSpan(shape, row) {
+  const {cx, cy, a, b, c} = shape.analytic
+  const dy = row - cy
+  const discriminant = b * b * dy * dy - a * (c * dy * dy - 1)
+  if (discriminant < 0) return []
+  const root = Math.sqrt(discriminant)
+  return [[cx + (-b * dy - root) / a, cx + (-b * dy + root) / a]]
+}
+
+function windingSpans(points, row) {
+  const crossings = []
+  let [x1, y1] = points.at(-1)
+  for (const [x2, y2] of points) {
+    if ((y1 > row) !== (y2 > row)) {
+      crossings.push([x1 + (row - y1) * (x2 - x1) / (y2 - y1), y2 > y1 ? 1 : -1])
+    }
+    x1 = x2
+    y1 = y2
+  }
+  crossings.sort((a, b) => a[0] - b[0])
+  const spans = []
+  let winding = 0
+  let start = 0
+  for (const [x, direction] of crossings) {
+    if (winding === 0) start = x
+    winding += direction
+    if (winding === 0) spans.push([start, x])
+  }
+  return spans
+}
+
+function edgeDistance(px, py, x, y, dx, dy, lengthSquared) {
+  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - x) * dx + (py - y) * dy) / lengthSquared))
+  return (px - x - t * dx) ** 2 + (py - y - t * dy) ** 2
+}
+
+function strokeMask(points, width, height, radius, rowMask, spend) {
+  for (let i = 1; i < points.length; i++) {
+    const [x, y] = points[i - 1]
+    const [nx, ny] = points[i]
+    const [left, right] = pixelRange(Math.min(x, nx) - radius, Math.max(x, nx) + radius, width)
+    const [first, last] = pixelRange(Math.min(y, ny) - radius, Math.max(y, ny) + radius, height)
+    if (right < left || last < first) continue
+    spend((right - left + 1) * (last - first + 1))
+    const dx = nx - x
+    const dy = ny - y
+    const lengthSquared = dx * dx + dy * dy
+    for (let r = first; r <= last; r++) {
+      for (let col = left; col <= right; col++) {
+        if (edgeDistance(col + 0.5, r + 0.5, x, y, dx, dy, lengthSquared) <= radius ** 2) rowMask[r * width + col] = 1
+      }
+    }
+  }
+}
+
+export function composite(shapes, width, height, aa, background) {
+  const w = width * aa
+  const h = height * aa
+  const data = new Float32Array(w * h * 3)
+  for (let j = 0; j < data.length; j += 3) data.set(background, j)
+  const mask = new Uint8Array(w * h)
+  let work = 0
+  const spend = amount => {
+    work += amount
+    assert(work <= 100_000_000, 'raster', 'raster work limit exceeded', 'WORK_LIMIT')
+  }
+  for (const shape of shapes) {
+    const {points, color, opacity, stroke} = shape
+    const blend = offset => {
+      for (let c = 0; c < 3; c++) data[offset + c] += (color[c] - data[offset + c]) * opacity
+    }
+    if (stroke) {
+      mask.fill(0)
+      strokeMask(points, w, h, stroke / 2, mask, spend)
+      spend(w * h)
+      for (let i = 0; i < mask.length; i++) if (mask[i]) blend(i * 3)
+      continue
+    }
+    let minY = Infinity
+    let maxY = -Infinity
+    for (const [, y] of points) {
+      minY = Math.min(y, minY)
+      maxY = Math.max(y, maxY)
+    }
+    const [first, last] = pixelRange(minY, maxY, h)
+    for (let row = first; row <= last; row++) {
+      spend(shape.analytic ? 1 : points.length)
+      const spans = shape.analytic ? ellipseSpan(shape, row + 0.5) : windingSpans(points, row + 0.5)
+      for (const [start, end] of spans) {
+        const [left, right] = pixelRange(start, end, w)
+        for (let col = left; col <= right; col++) blend((row * w + col) * 3)
+      }
+    }
+  }
+  const pixels = new Uint8Array(width * height * 3)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      for (let c = 0; c < 3; c++) {
+        let sum = 0
+        for (let i = 0; i < aa; i++) {
+          for (let j = 0; j < aa; j++) sum += data[((y * aa + i) * w + x * aa + j) * 3 + c]
+        }
+        pixels[(y * width + x) * 3 + c] = Math.round(sum / (aa * aa))
+      }
+    }
+  }
+  return {width, height, pixels}
+}
+
+export function rasterSize(width, height, aa) {
+  assert(Number.isInteger(width) && width > 0 && width <= LIMITS.raster &&
+    Number.isInteger(height) && height > 0 && height <= LIMITS.raster &&
+    Number.isInteger(aa) && aa > 0 && aa <= LIMITS.subpixels, 'raster', 'invalid dimensions or sampling')
+}
+
+export function raster(scene, width = 128, height = width, aa = 2) {
+  rasterSize(width, height, aa)
+  const [left, right, bottom, top] = scene.view
+  const sx = width * aa / (right - left)
+  const sy = height * aa / (top - bottom)
+  const shapes = paths(scene, width, height).map(({layer, points, functions}) => {
+    const shape = {
+      points: points.map(point => point.map(value => value * aa)),
+      color: rgb(scene.palette[layer.paint.color]),
+      opacity: layer.paint.opacity,
+      stroke: layer.kind === 'stroke' ? layer.paint.width * Math.min(sx, sy) : 0
+    }
+    if (layer.kind === 'ellipse') {
+      const {rotation, offset, scale} = layer.transform
+      const rx = functions[0](0) * scale[0]
+      const ry = functions[1](0) * scale[1]
+      const sine = Math.sin(rotation)
+      const cosine = Math.cos(rotation)
+      const a = ((cosine / rx) ** 2 + (sine / ry) ** 2) / sx ** 2
+      const b = -sine * cosine * (1 / rx ** 2 - 1 / ry ** 2) / (sx * sy)
+      const c = ((sine / rx) ** 2 + (cosine / ry) ** 2) / sy ** 2
+      const cx = (offset[0] - left) * sx
+      const cy = (top - offset[1]) * sy
+      const span = sy * Math.hypot(sine * rx, cosine * ry)
+      shape.analytic = {a, b, c, cx, cy}
+      shape.points = [[cx, cy - span], [cx, cy + span]]
+    }
+    return shape
+  })
+  return composite(shapes, width, height, aa, rgb(scene.palette[scene.background]))
+}
+
+export function colorMAE(a, b) {
+  assert(a.width === b.width && a.height === b.height, 'metric', 'image sizes differ')
+  let error = 0
+  for (let i = 0; i < a.pixels.length; i++) error += Math.abs(a.pixels[i] - b.pixels[i])
+  return error / (255 * a.pixels.length)
+}

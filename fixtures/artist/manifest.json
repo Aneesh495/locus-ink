@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "id": "artist-holdout-v1",
+  "frozenAt": "2026-12-22T18:02:11.349945+00:00",
+  "renderer": "rsvg-convert version 2.63.3\n\nlibraries used:\n  cairo 1.18.6\n  pango 1.58.2\n  harfbuzz 15.0.0\n  fontconfig 2.18.3",
+  "rasterization": "Bootstrap SVG rasterized to 72x72. Both sources resized to 42x42 in RGBA with Pillow 12.3.0 Lanczos, composited at (3,3) on opaque white, stored as P6 48x48.",
+  "modes": [
+    "text",
+    "image",
+    "combined"
+  ],
+  "sources": {
+    "openmoji": {
+      "owner": "hfg-gmuend",
+      "repo": "openmoji",
+      "directory": "color/72x72",
+      "extension": "png",
+      "revision": "f9fc506a3f913be9897ab0181d611d4c910a4104",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "OpenMoji contributors and the OpenMoji project at HfG Schw\u00e4bisch Gm\u00fcnd",
+      "licenseFile": "LICENSE.txt",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "licenseSha256": "5e436ff8ffbb77d8607220e9bce20c8915d860010feeb6c1ebef5a85688e9b39"
+    },
+    "bootstrap": {
+      "owner": "twbs",
+      "repo": "icons",
+      "directory": "icons",
+      "extension": "svg",
+      "revision": "ce0e49dd063243118a115f17ad1fe1fe7576d552",
+      "license": "MIT",
+      "attribution": "The Bootstrap Authors",
+      "licenseFile": "LICENSE",
+      "licenseUrl": "https://github.com/twbs/icons/blob/ce0e49dd063243118a115f17ad1fe1fe7576d552/LICENSE",
+      "licenseSha256": "0fb3e11bd57e896c5a512afd64864d28a37de45d19835016c87ca1ad19ead969"
+    }
+  },
+  "records": [
+    {
+      "id": "openmoji-butterfly",
+      "collection": "openmoji",
+      "motif": "butterfly",
+      "prompt": "A butterfly with four colored wings and a dark vertical body",
+      "sourcePath": "color/72x72/1F98B.png",
+      "upstreamSha256": "5017282cbfe0de218ff5f429cda337d83789d16f6835656f8751cd864f64dc72",
+      "file": "openmoji-butterfly.ppm",
+      "referenceSha256": "db5c4cf13f30c73264e47898c428f82b53ddb05fbaab52e8da0715c60abdb845"
+    },
+    {
+      "id": "openmoji-owl",
+      "collection": "openmoji",
+      "motif": "owl",
+      "prompt": "A front-facing owl with two large round eyes and small feet",
+      "sourcePath": "color/72x72/1F989.png",
+      "upstreamSha256": "6ff83fda0e112b8170e0278af19fff5ba5a2d21e50bdb681cd35946463de5fad",
+      "file": "openmoji-owl.ppm",
+      "referenceSha256": "92c52b0caef5c0c0df3b6919273751ec4944ad12a6ff828b19b033f760272ac5"
+    },
+    {
+      "id": "openmoji-turtle",
+      "collection": "openmoji",
+      "motif": "turtle",
+      "prompt": "A green turtle with a spotted shell, small legs and head",
+      "sourcePath": "color/72x72/1F422.png",
+      "upstreamSha256": "3ea7071c91bbdb61324171d90b6b02f429b498686a29603f982b91540741676f",
+      "file": "openmoji-turtle.ppm",
+      "referenceSha256": "75e11a70d0d013f275f58f547687723d9577a78be10471ff877f2dd5a0b1517b"
+    },
+    {
+      "id": "openmoji-squid",
+      "collection": "openmoji",
+      "motif": "squid",
+      "prompt": "A squid with two large eyes, a tapered head and curling arms",
+      "sourcePath": "color/72x72/1F991.png",
+      "upstreamSha256": "5ec1cb3c4e82a2fdc7ba0357eebb531ae4c7b8e8edede5f0465344e2f755a322",
+      "file": "openmoji-squid.ppm",
+      "referenceSha256": "8654d91d40190a5523b2a686248ee4ac0afb7da5e2dcbd874dec86ca5f5bd4c0"
+    },
+    {
+      "id": "openmoji-trumpet",
+      "collection": "openmoji",
+      "motif": "trumpet",
+      "prompt": "A golden trumpet pointing to the right with three valves",
+      "sourcePath": "color/72x72/1F3BA.png",
+      "upstreamSha256": "43a07983b39c4ec5781a972693aacb569295cf27d80bf928e9cf29423da3deca",
+      "file": "openmoji-trumpet.ppm",
+      "referenceSha256": "9eada88b78c6273e934be9e5087db09ea2f7c347c31569cfa1cc76a46561ec82"
+    },
+    {
+      "id": "openmoji-violin",
+      "collection": "openmoji",
+      "motif": "violin",
+      "prompt": "An angled warm wood violin with a separate bow",
+      "sourcePath": "color/72x72/1F3BB.png",
+      "upstreamSha256": "a253f1231f9e8111874e3e5d0d07ee26f7d9fdcdeb803c285e8ba3b30e8fcebe",
+      "file": "openmoji-violin.ppm",
+      "referenceSha256": "bb23ccef32e0588f5ea2877ace0c8455c62bc43b5193ab37e841b172cf78c46e"
+    },
+    {
+      "id": "openmoji-house",
+      "collection": "openmoji",
+      "motif": "house",
+      "prompt": "A small house with a sloped roof, door and windows",
+      "sourcePath": "color/72x72/1F3E0.png",
+      "upstreamSha256": "39d49ba17bd78af2a4e658fc84d1c9c48ba020b43c43716ff79ba90fe326be9c",
+      "file": "openmoji-house.ppm",
+      "referenceSha256": "4355d33d5f42b4724c0ff6c4244184a393d91dcc1548a3d2e2488843abcdc64a"
+    },
+    {
+      "id": "openmoji-bicycle",
+      "collection": "openmoji",
+      "motif": "bicycle",
+      "prompt": "A side-view bicycle with two spoked wheels",
+      "sourcePath": "color/72x72/1F6B2.png",
+      "upstreamSha256": "99d11d95194848e51370e62e9d3e22e188b0c297476d4df05f27696f99786436",
+      "file": "openmoji-bicycle.ppm",
+      "referenceSha256": "3167d55f5a158e0af911bb6b8bc9e0f9e8ae726affeeca410b60aac491363612"
+    },
+    {
+      "id": "openmoji-rocket",
+      "collection": "openmoji",
+      "motif": "rocket",
+      "prompt": "A diagonal red and white rocket with a round window and exhaust",
+      "sourcePath": "color/72x72/1F680.png",
+      "upstreamSha256": "a40c3872efce3589934d53bc3382066dae511d718c8899a210c896b76d7438c1",
+      "file": "openmoji-rocket.ppm",
+      "referenceSha256": "a96d3c4ed9a09aec7aa495d6b25b3e515ac84c3bfe2554df5c27c03e593c8eb6"
+    },
+    {
+      "id": "openmoji-pineapple",
+      "collection": "openmoji",
+      "motif": "pineapple",
+      "prompt": "A yellow pineapple with diamond marks and a spiky green crown",
+      "sourcePath": "color/72x72/1F34D.png",
+      "upstreamSha256": "4e35e0ed21c9ba63de302924bdf7e1bc5e00f71ae7ae1bf58b379eea9da516f2",
+      "file": "openmoji-pineapple.ppm",
+      "referenceSha256": "a6a65344644bc8331d899478ef0330f4875e435b64c17b631bb4e46527eb5046"
+    },
+    {
+      "id": "openmoji-mushroom",
+      "collection": "openmoji",
+      "motif": "mushroom",
+      "prompt": "A red mushroom with white spots and a short pale stalk",
+      "sourcePath": "color/72x72/1F344.png",
+      "upstreamSha256": "11e77474a5ebe6244f10a5274fc895a5be911e8d6037ecde9e46598d710d2d77",
+      "file": "openmoji-mushroom.ppm",
+      "referenceSha256": "93d60b714200244b0df9cb03e354e05f5b4793c41ea6a5bd2031012053362b94"
+    },
+    {
+      "id": "openmoji-kite",
+      "collection": "openmoji",
+      "motif": "kite",
+      "prompt": "An angular flying kite with a multicolored sail and trailing tail",
+      "sourcePath": "color/72x72/1FA81.png",
+      "upstreamSha256": "ce072adb27b598ac0de7632d25236c6ca17078648ba2d3d08b7171b4721992d6",
+      "file": "openmoji-kite.ppm",
+      "referenceSha256": "828e2d16173ca2349229c7653b4896e4fcf42a72c504d0fe5c723525f2e5fa49"
+    },
+    {
+      "id": "bootstrap-airplane",
+      "collection": "bootstrap",
+      "motif": "airplane",
+      "prompt": "An outline of an airplane seen from above",
+      "sourcePath": "icons/airplane.svg",
+      "upstreamSha256": "d91e9c5e0e48790d5bb4df0fcd9a9fea5019500c0b650c59513d24dd0fa8f0e3",
+      "file": "bootstrap-airplane.ppm",
+      "referenceSha256": "3db6e05447e898c43778b91f73b15c00a511bbd5bac0e09249316f9dbf934f11"
+    },
+    {
+      "id": "bootstrap-binoculars",
+      "collection": "bootstrap",
+      "motif": "binoculars",
+      "prompt": "A symmetrical pair of outlined binoculars",
+      "sourcePath": "icons/binoculars.svg",
+      "upstreamSha256": "fb4a1595c6bd8576c2582cbd9eab75092fd9879478995cd3155c05af236327ed",
+      "file": "bootstrap-binoculars.ppm",
+      "referenceSha256": "d1b0e908a13d5a177f65c9f55ec7ecbe0a1b40fa41bea6c7e9d03d8c0cf69d32"
+    },
+    {
+      "id": "bootstrap-bus-front",
+      "collection": "bootstrap",
+      "motif": "bus-front",
+      "prompt": "An outlined bus viewed from the front",
+      "sourcePath": "icons/bus-front.svg",
+      "upstreamSha256": "219607daeb74d7396d3148d64227e204caee6eec9dc60773096eb62c1f673036",
+      "file": "bootstrap-bus-front.ppm",
+      "referenceSha256": "e0cfc70ca5d2642bb284757adc0c9a8246d2804c1096aa98a08a7ee56c69240a"
+    },
+    {
+      "id": "bootstrap-camera",
+      "collection": "bootstrap",
+      "motif": "camera",
+      "prompt": "A camera body and circular lens drawn in thin black ink",
+      "sourcePath": "icons/camera.svg",
+      "upstreamSha256": "8f1e53e900772c611f87dcf21c417d94a627640c92958137542e3daf5e1e9f20",
+      "file": "bootstrap-camera.ppm",
+      "referenceSha256": "c78bc592de3d5351794e365670707146d9dc0672b376cf84b205d23aebce02db"
+    },
+    {
+      "id": "bootstrap-storm-cloud",
+      "collection": "bootstrap",
+      "motif": "storm-cloud",
+      "prompt": "A cloud with a lightning bolt and falling rain",
+      "sourcePath": "icons/cloud-lightning-rain.svg",
+      "upstreamSha256": "53fde3d6adc0a45dc146c01fe4afa9fcbe08be468013c074a4419dd8590e7278",
+      "file": "bootstrap-storm-cloud.ppm",
+      "referenceSha256": "bd16cf73dbeb765f15575190dcb4b01020c171accdddaf1769a638dfa277020e"
+    },
+    {
+      "id": "bootstrap-die",
+      "collection": "bootstrap",
+      "motif": "die",
+      "prompt": "A square die showing five black pips",
+      "sourcePath": "icons/dice-5.svg",
+      "upstreamSha256": "4dc8560064af85321f8fb65e8b91e0c390a9c5883bdd02a85c1232eaa3d051eb",
+      "file": "bootstrap-die.ppm",
+      "referenceSha256": "61984419db9fcf1a87064851a8f46d391bd0351369e37685084c36e75ff430e2"
+    },
+    {
+      "id": "bootstrap-eyeglasses",
+      "collection": "bootstrap",
+      "motif": "eyeglasses",
+      "prompt": "Two round lenses connected by a narrow bridge",
+      "sourcePath": "icons/eyeglasses.svg",
+      "upstreamSha256": "3bf7d7c220f75c07e133d0780013a7916cc3841afb019fdeb15ed2b42cadfea9",
+      "file": "bootstrap-eyeglasses.ppm",
+      "referenceSha256": "f2985ff49d15edb0243c57a75238d6eecfca1d2adfb26f6d53d3e55ac4bdd0fd"
+    },
+    {
+      "id": "bootstrap-hourglass",
+      "collection": "bootstrap",
+      "motif": "hourglass",
+      "prompt": "An hourglass outline with sand in the lower half",
+      "sourcePath": "icons/hourglass-split.svg",
+      "upstreamSha256": "7c2c5e404704cc4689cef2f69bb353bc48d55ca2901a34616e908e1a378c5fcf",
+      "file": "bootstrap-hourglass.ppm",
+      "referenceSha256": "b7678f7e848c3554f045cc04736de34a1b66b4d7a48999443ab7abb288e4fd32"
+    },
+    {
+      "id": "bootstrap-luggage",
+      "collection": "bootstrap",
+      "motif": "luggage",
+      "prompt": "A black outline of an upright rolling suitcase",
+      "sourcePath": "icons/luggage.svg",
+      "upstreamSha256": "a32212d863868fb755198f5db2fb5b7f2f7299897ff5d7f6ac2ec4cd26f8e007",
+      "file": "bootstrap-luggage.ppm",
+      "referenceSha256": "ac692efea85083994b05b6d500fba949d953bf263626bb23e88f2e36a8f4541b"
+    },
+    {
+      "id": "bootstrap-robot",
+      "collection": "bootstrap",
+      "motif": "robot",
+      "prompt": "A compact robot head with a mouth and antenna",
+      "sourcePath": "icons/robot.svg",
+      "upstreamSha256": "c49e80643f48119df9d9363d4e3c21f78c1e490fb2629d60b2b271716410ec64",
+      "file": "bootstrap-robot.ppm",
+      "referenceSha256": "4d7237c9857dc63d2e809b6bea2c93e5439f6ff507c49e7e8c13920e1be2251d"
+    },
+    {
+      "id": "bootstrap-umbrella",
+      "collection": "bootstrap",
+      "motif": "umbrella",
+      "prompt": "An outlined open umbrella with a long curved handle",
+      "sourcePath": "icons/umbrella.svg",
+      "upstreamSha256": "57e65a45f09114993af519387eb02bf3401442e6b9cdf4a47fe363c89952bc8e",
+      "file": "bootstrap-umbrella.ppm",
+      "referenceSha256": "1d4d95065ab66b9803aba31edfd0e35a17927e9b39884aa3757d4cee11d75e31"
+    },
+    {
+      "id": "bootstrap-watch",
+      "collection": "bootstrap",
+      "motif": "watch",
+      "prompt": "A wristwatch with a round face and two dark hands",
+      "sourcePath": "icons/watch.svg",
+      "upstreamSha256": "4cd2733cbddd4b320f86f2aa552e7d5f80f1c32bf643abd58b81a2cb17f72c9a",
+      "file": "bootstrap-watch.ppm",
+      "referenceSha256": "413d0b1182bdf2738adcd531105c1caca44648e51329a50dfff129d4b0ac1604"
+    }
+  ]
+}

@@ -28,3 +28,11 @@ test('mixed reconstruction respects explicit count and uses real registration', 
   assert(fit.trace.alternatives.some(row => row.registration?.accepted > 0))
   assert(fit.trace.selectedStats.colorMAE < 0.06)
 })
+
+test('an irregular image-only silhouette produces harmonic equation alternatives', () => {
+  const reference = raster(illustration('vessel', {count: 7, phase: 0.42}), 48)
+  const fit = reconstruct({image: reference, candidates: 2})
+  assert(fit.trace.alternatives.some(alternative => alternative.id === 'harmonic-contours-6'))
+  assert(fit.trace.alternatives.some(alternative => alternative.id === 'segmented-regions'))
+  assert(fit.trace.selectedStats.colorMAE < 0.06)
+})

@@ -5,6 +5,7 @@ import {borderColor, components, distance, hexColor, resample} from './observati
 import {raster, colorMAE, rgb} from './raster.js'
 import {checkModel, clamp, proposal} from './proposal.js'
 import {register} from './registration.js'
+import {contour} from './contour.js'
 
 const patterns = [
   /\b(flower\w*|bloom\w*|blossom\w*|petal\w*|botanical|floral)\b/i,
@@ -29,7 +30,7 @@ function nearestPalette(image) {
     distance(background, rgb(palettes[b].paper)))
 }
 
-export function vectorBaseline(image, maximum = 24) {
+function fitRegions(image, maximum, harmonics) {
   const paper = borderColor(image)
   const scene = baseScene('Observed color regions', {paper: hexColor(paper)})
   const regions = components(image, {background: paper}).slice(0, Math.min(maximum, 30))
@@ -51,10 +52,20 @@ export function vectorBaseline(image, maximum = 24) {
       scene.layers.push(layer(id, 'Open color trace ' + (i + 1), 'stroke', [mul(length, v('t')), 0],
         {...options, width, domain: [-1, 1]}))
     } else {
-      scene.layers.push(layer(id, 'Color region ' + (i + 1), 'ellipse', [major * 2, minor * 2], options))
+      const outline = harmonics && region.area >= 12 ? contour(region, image.width, image.height, harmonics) : null
+      if (outline) {
+        scene.layers.push(layer(id, 'Harmonic color contour ' + (i + 1), 'region', outline.expressions,
+          {...options, rotation: 0, offset: outline.center}))
+      } else {
+        scene.layers.push(layer(id, 'Color region ' + (i + 1), 'ellipse', [major * 2, minor * 2], options))
+      }
     }
   }
   return scene
+}
+
+export function vectorBaseline(image, maximum = 24) {
+  return fitRegions(image, maximum, 0)
 }
 
 export function rasterBaseline(image, budget) {
@@ -139,7 +150,11 @@ export function reconstruct({text = '', image, model, method = 'learned', maxLay
       const offset = [dx * 20 / target.width, -dy * 20 / target.height]
       compete(illustration(option.motif, {...option, offset, scale}), id + '-registered', trace)
     }
-    if (!request.motif && !request.count) compete(vectorBaseline(target, maxLayers), 'segmented-regions')
+    if (!request.motif && !request.count) {
+      compete(vectorBaseline(target, maxLayers), 'segmented-regions')
+      compete(fitRegions(target, maxLayers, 3), 'harmonic-contours-3')
+      compete(fitRegions(target, maxLayers, 6), 'harmonic-contours-6')
+    }
   }
   assert(winner, 'fit', 'no candidate fits the layer budget', 'WORK_LIMIT')
   return {

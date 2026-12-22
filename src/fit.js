@@ -5,12 +5,12 @@ import {borderColor, components, distance, hexColor, mask, resample} from './obs
 import {raster, colorMAE, rgb} from './raster.js'
 import {checkModel, clamp, proposal} from './proposal.js'
 import {register} from './registration.js'
-import {contour} from './contour.js'
+import {contour, harmonicRing, traceBoundaries} from './contour.js'
 
 const patterns = [
   /\b(flower\w*|bloom\w*|blossom\w*|petal\w*|botanical|floral)\b/i,
   /\b(orbit\w*|planet\w*|celestial|globe|satellite\w*)\b/i,
-  /\b(coast\w*|ocean|sea\w*|shore\w*|tidal|tide|wave\w*)\b/i,
+  /\b(coast\w*|ocean|sea|seascape|seabird\w*|shore\w*|tidal|tide|wave\w*)\b/i,
   /\b(vessel|clay|pot|vase|ceramic|pottery|earthenware|glaze)\b/i
 ]
 
@@ -18,7 +18,7 @@ export function intent(text = '') {
   assert(typeof text === 'string' && text.length <= 600, 'description', 'description is limited to 600 characters')
   const index = patterns.findIndex(pattern => pattern.test(text))
   const palette = Object.keys(palettes).find(name => new RegExp('\\b' + name + '\\b', 'i').test(text))
-  const match = text.match(/\b(\d{1,2})\s+(?:front\s+)?(?:petals|rings|waves|ribs)\b/i)
+  const match = index >= 0 ? text.match(/\b(\d{1,2})\s+(?:front\s+)?(?:petals|rings|waves|ribs)\b/i) : null
   if (match) assert(Number(match[1]) >= 4 && Number(match[1]) <= 12, 'description', 'use 4–12 motifs per layer')
   return {motif: motifs[index], palette, count: match ? Number(match[1]) : undefined,
     silhouette: /\b(lock\w*|protect\w*)\s+(?:\w+\s+)?silhouette\b/i.test(text)}
@@ -59,6 +59,44 @@ function fitRegions(image, maximum, harmonics) {
       } else {
         scene.layers.push(layer(id, 'Color region ' + (i + 1), 'ellipse', [major * 2, minor * 2], options))
       }
+    }
+  }
+  return scene
+}
+
+function representativePigment(region, image, paper) {
+  const candidates = region.points.map(index => image.pixels.subarray(index * 3, index * 3 + 3))
+  candidates.sort((a, b) => distance(b, paper) - distance(a, paper))
+  return Array.from(candidates[Math.floor(candidates.length / 4)])
+}
+
+export function nestedContours(image, maximum) {
+  const paper = borderColor(image)
+  const scene = baseScene('Observed outlines and openings', {paper: hexColor(paper)})
+  const regions = components(image, {background: paper, minimum: 4}).map(region => {
+    const cycles = traceBoundaries(region, image.width, image.height)
+    return {region, cycles, outerArea: Math.max(0, ...cycles.map(cycle => cycle.area))}
+  }).sort((a, b) => b.outerArea - a.outerArea)
+  for (const {region, cycles} of regions) {
+    const pigment = representativePigment(region, image, paper)
+    const value = hexColor(pigment)
+    let color = Object.keys(scene.palette).find(key => scene.palette[key] === value)
+    if (!color) {
+      const keys = Object.keys(scene.palette)
+      color = 'pigment_' + keys.length
+      if (keys.length < 32) scene.palette[color] = value
+      else color = keys.sort((a, b) => distance(rgb(scene.palette[a]), pigment) - distance(rgb(scene.palette[b]), pigment))[0]
+    }
+    const rings = cycles.filter(cycle => Math.abs(cycle.area) >= 4)
+      .sort((a, b) => Math.abs(b.area) - Math.abs(a.area))
+    for (const ring of rings) {
+      if (scene.layers.length >= Math.min(maximum, 45)) return scene
+      const outline = harmonicRing(ring.points, image.width, image.height, Math.min(10, Math.max(3, Math.ceil(ring.points.length / 14))))
+      if (!outline) continue
+      const index = scene.layers.length
+      const hole = ring.area < 0
+      scene.layers.push(layer('outline_' + index, hole ? 'Opening contour' : 'Pigment contour', 'region',
+        outline.expressions, {offset: outline.center, color: hole ? 'paper' : color, z: index}))
     }
   }
   return scene
@@ -142,12 +180,16 @@ export function reconstruct({text = '', image, model, method = 'learned', maxLay
     Number.isInteger(maxLayers) && maxLayers >= 12 && maxLayers <= 96, 'input', 'invalid reconstruction budget')
   const request = intent(text)
   const target = image ? resample(image) : null
-  const learned = model && method === 'learned' ? proposal(checkModel(model), text, target) : null
-  const paletteNames = request.palette ? [request.palette] : target ? nearestPalette(target) : ['midnight']
+  const supported = Boolean(request.motif)
+  const intentStatus = supported ? 'supported' : text.trim() ? 'reference-only' : 'image-only'
+  assert(target || supported, 'description',
+    'choose flowers, a ringed planet, a coast, or a vessel for text-only reconstruction', 'UNSUPPORTED_INTENT')
+  const learned = model && method === 'learned' ? proposal(checkModel(model), supported ? text : '', target) : null
+  const paletteNames = supported && request.palette ? [request.palette] : target ? nearestPalette(target) : ['midnight']
   const motifNames = request.motif ? [request.motif] : learned ? learned.choices.map(item => item.motif) : motifs
   const counts = [...new Set([request.count ?? learned?.count ?? 8, 8, 10, 6, 12])]
     .filter(value => request.count === undefined || value === request.count)
-  const imageOnly = Boolean(target && !text.trim())
+  const imageOnly = Boolean(target && !supported)
   const foreground = imageOnly ? mask(target, borderColor(target), 40) : null
   const specialized = imageOnly && learned?.choices[0].probability >= 0.55
   const options = []
@@ -194,12 +236,13 @@ export function reconstruct({text = '', image, model, method = 'learned', maxLay
       compete(vectorBaseline(target, maxLayers), 'segmented-regions')
       compete(fitRegions(target, maxLayers, 3), 'harmonic-contours-3')
       compete(fitRegions(target, maxLayers, 6), 'harmonic-contours-6')
+      compete(nestedContours(target, maxLayers), 'nested-contours')
     }
   }
   assert(winner, 'fit', 'no candidate fits the layer budget', 'WORK_LIMIT')
   return {
     scene: winner.scene, trace: {version: 1, method: learned ? 'learned' : 'handcrafted', request,
-      input: target ? text ? 'combined' : 'image' : 'text', modelSeed: learned ? model.seed : null,
+      input: target ? text.trim() ? 'combined' : 'image' : 'text', intentStatus, modelSeed: learned ? model.seed : null,
       choices: learned?.choices ?? [], selected: winner.row.id, selectedStats: winner.row,
       budget: {candidates, maxLayers}, pareto: frontier(rows), alternatives: rows}
   }

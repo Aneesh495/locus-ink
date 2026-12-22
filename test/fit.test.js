@@ -47,3 +47,20 @@ test('image-only search retains fine tidal contours in a frozen noisy fixture', 
   assert(fit.scene.layers.filter(entry => entry.id.startsWith('wave_')).length >= 6)
   assert(fit.trace.selectedStats.coverageLoss < 0.20)
 })
+
+test('nested contours preserve an opening on an unseen ring fixture', async () => {
+  const {baseScene, layer} = await import('../src/scene.js')
+  const {nestedContours} = await import('../src/fit.js')
+  const program = baseScene('Analytic ring', {paper: '#ffffff', ink: '#161618'})
+  program.layers.push(layer('edge', 'Outer circle', 'ellipse', [5.4, 5.4], {color: 'ink'}),
+    layer('hole', 'Open center', 'ellipse', [3.8, 3.8], {color: 'paper', z: 1}))
+  const reference = raster(program, 48, 48, 1)
+  const derived = nestedContours(reference, 40)
+  const output = raster(derived, 48, 48, 1)
+  assert(derived.layers.some(shape => shape.label === 'Opening contour'))
+  assert.equal(output.pixels[(24 * 48 + 24) * 3], 255)
+  assert(output.pixels[(24 * 48 + 35) * 3] < 40)
+  assert.throws(() => reconstruct({text: 'A robot head'}), {code: 'UNSUPPORTED_INTENT'})
+  const fallback = reconstruct({text: 'A robot head', image: reference})
+  assert.equal(fallback.trace.intentStatus, 'reference-only')
+})

@@ -2,6 +2,7 @@
 import {assert, fields, number, tau} from './ast.js'
 import {hex, LIMITS} from './scene.js'
 import {composite, rasterSize, rgb} from './raster.js'
+import {checkPolygon, MAX_VERTICES} from './polygon.js'
 
 function parsePairOrRegion(latex, region) {
   assert(typeof latex === 'string' && latex.length <= 130_000, 'equation', 'invalid expression length')
@@ -112,6 +113,22 @@ function quadraticShape(f, screen) {
   }
 }
 
+const polygonOperator = String.raw`\operatorname{polygon}(`
+
+function polygonPoints(latex) {
+  const literal = /\((-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\)([,)]?)/y
+  literal.lastIndex = polygonOperator.length
+  const points = []
+  while (points.length < MAX_VERTICES) {
+    const match = literal.exec(latex)
+    assert(match, 'equation', 'expected a polygon vertex')
+    points.push([Number(match[1]), Number(match[2])])
+    if (match[3] === ')' && literal.lastIndex === latex.length) return checkPolygon(points, 10_000, 'equation')
+    assert(match[3] === ',', 'equation', 'unexpected polygon text')
+  }
+  assert(false, 'equation', 'polygon vertex limit exceeded')
+}
+
 export function readEquations(document) {
   fields(document, ['version', 'viewport', 'paper', 'expressions'], 'export')
   assert(document.version === 1 && typeof document.paper === 'string' && hex.test(document.paper), 'export', 'invalid header')
@@ -140,6 +157,10 @@ export function readEquations(document) {
         'domain', 'invalid interval')
       row.domain.forEach(value => number(value, -tau - 1e-12, tau + 1e-12, 'domain'))
     }
+    if (row.latex.startsWith(polygonOperator)) {
+      assert(row.domain === null, 'equation', 'polygon has no parameter domain')
+      return {...row, polygon: polygonPoints(row.latex)}
+    }
     const fn = parsePairOrRegion(row.latex, row.domain === null)
     return {...row, fn}
   })
@@ -154,6 +175,7 @@ export function renderEquations(document, width = 128, height = width, aa = 2) {
   const screen = {sx, sy, point: (x, y) => [(x - left) * sx, (top - y) * sy]}
   const shapes = rows.map(row => {
     const style = {color: rgb(row.color), opacity: row.opacity, stroke: row.mode === 'line' ? row.width * Math.min(sx, sy) : 0}
+    if (row.polygon) return {points: row.polygon.map(point => screen.point(...point)), ...style}
     if (row.domain === null) return {...quadraticShape(row.fn, screen), ...style}
     const [min, max] = row.domain
     const steps = 448

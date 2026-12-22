@@ -14,7 +14,8 @@ const live = await load('desmos-live/report.json')
 const liveCheck = await load('desmos-verification.json')
 const artist = await load('artist-holdout/report.json')
 const artistCheck = await load('artist-verification.json')
-if ([verification, liveCheck, artistCheck].some(result => !result.verified || result.source !== sha) ||
+const compositionCheck = await load('composition-verification.json')
+if ([verification, liveCheck, artistCheck, compositionCheck].some(result => !result.verified || result.source !== sha) ||
   [corpus, live, artist].some(result => result.source !== sha)) throw Error('Release SHA mismatch')
 const methods = ['handcrafted', 'seed_17', 'seed_67', 'seed_149', 'vector', 'raster']
 const rows = methods.map(key => {
@@ -44,6 +45,8 @@ const report = [
     Math.max(...live.stages.map(stage => stage.score.colorMAE)).toFixed(5) + '.',
   '- ' + artistCheck.cases + ' artist-held-out modality cases. All ' + artistCheck.edits +
     ' image-bearing edits replayed. ' + artistCheck.unsupportedText + ' text-only requests explicitly returned unsupported intent.',
+  '- ' + compositionCheck.cases + ' frozen composition prompts passed edit, lock and equation replay checks, including ' +
+    compositionCheck.combined + ' prompts that sampled pigments from references.',
   '- Median image-only foreground IoU was ' + artist.measures['openmoji/image/learned'].iou.toFixed(3) + ' for OpenMoji and ' +
     artist.measures['bootstrap/image/learned'].iou.toFixed(3) + ' for Bootstrap Icons.',
   '- The Chrome workflow rotated petals and changed the count from ' + browser.startPetals + ' to ' + browser.endPetals +
@@ -53,7 +56,7 @@ const report = [
   'The vector and raster rows use only targets with an observed image. All methods share a primitive ceiling, with different actual symbol counts and measured runtimes.', '',
   '## Open gates', '',
   '- G02 needs human-authored training pairs with actual compute and symbolic complexity matched. The artist test compares adaptive raster and vector baselines at the studio layer count.',
-  '- G03 image reconstruction covers two held-out artist styles. Unseen text-only motifs and open-ended composition remain open.',
+  '- G03 image reconstruction covers two held-out artist styles. The structured composition format supports new text-only designs. Free-form language for unseen motifs remains open.',
   '- The full flagship source and history targets remain open.', '',
   'The evidence archive contains replay commands and browser captures. Verify downloads with `sha256sum -c SHA256SUMS` or `shasum -a 256 -c SHA256SUMS`.', ''
 ].join('\n')

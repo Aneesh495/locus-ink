@@ -16,6 +16,6 @@ node tools/desmos-live.js .evidence/desmos-live
 node tools/verify-desmos.js .evidence/desmos-live
 ```
 
-The harness opens the public calculator in an isolated Chrome profile. It imports six projects through the delivered script and reads back 209 graphable art rows, plus paper rows. It checks row order, formula text, domains, color, fill and line style metadata. It also captures the live render, checks malformed-row handling and confirms that the importer rejects an occupied graph. All operations stay in the open calculator tab.
+The harness opens the public calculator in an isolated Chrome profile. It imports seven projects through the delivered script and reads back 215 graphable art rows, plus paper rows. It checks row order, formula text, domains, color, fill and line style metadata. It also captures the live render, checks malformed-row handling and confirms that the importer rejects an occupied graph. All operations stay in the open calculator tab.
 
-The release contains live captures, expected renders, row readbacks, a timestamped report, and replay verification. The tested subset includes rotated inequalities, clipped strokes, opacity, the finite-sum orbital construction, and the final 12-petal illustration.
+The release contains live captures, expected renders, row readbacks, a timestamped report, and replay verification. The tested subset includes rotated inequalities, clipped strokes, opacity, exact polygon fills from a text composition, the finite-sum orbital construction, and the final 12-petal illustration.

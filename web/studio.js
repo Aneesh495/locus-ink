@@ -1,5 +1,6 @@
 import {illustration, replacePetalCount} from '../src/art.js'
 import {tau} from '../src/ast.js'
+import {COMPOSITION_SAMPLE} from '../src/composition.js'
 import {desmos, desmosImport, equation} from '../src/desmos.js'
 import {Editor} from '../src/editor.js'
 import {resample} from '../src/observation.js'
@@ -147,7 +148,7 @@ function selection(scene, checked) {
   if (selected.kind === 'stroke') {
     fields.push(['Line width', 'width', selected.paint.width, (next, value) => { next.paint.width = value }])
   }
-  if (selected.kind !== 'ellipse') {
+  if (['region', 'stroke'].includes(selected.kind)) {
     fields.push(['Domain start', 'domain-start', selected.domain[0], (next, value) => { next.domain[0] = value }],
       ['Domain end', 'domain-end', selected.domain[1], (next, value) => { next.domain[1] = value }])
   }
@@ -175,7 +176,7 @@ function selection(scene, checked) {
   $('layer-properties').replaceChildren(properties)
   const params = new Map(scene.parameters.map(parameter => [parameter.id, parameter.value]))
   $('latex').textContent = equation(checked.compiled.find(entry => entry.layer.id === active), params) +
-    (selected.kind === 'ellipse' ? '' : '   t ∈ [' + selected.domain.join(', ') + ']')
+    (['region', 'stroke'].includes(selected.kind) ? '   t ∈ [' + selected.domain.join(', ') + ']' : '')
   $('ast').value = json(selected.equations).trim()
   $('ast').disabled = selected.locked
   $('edit-expression').querySelector('button').disabled = selected.locked
@@ -354,6 +355,10 @@ function download(name, contents, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+$('composition-example').addEventListener('click', () => {
+  $('description').value = COMPOSITION_SAMPLE
+  $('description').focus()
+})
 $('fit').addEventListener('click', () => action(startFit))
 $('cancel').addEventListener('click', () => { stopWorker(); status('Reconstruction canceled.') })
 $('upload').addEventListener('click', () => $('reference-file').click())

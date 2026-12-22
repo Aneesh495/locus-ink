@@ -1,4 +1,5 @@
 import {validate} from './scene.js'
+import {transformPoint} from './geometry.js'
 
 const num = value => String(Number(value.toFixed(12))).includes('e')
   ? value.toFixed(12).replace(/0+$/, '').replace(/\.$/, '') : String(Number(value.toFixed(12)))
@@ -25,6 +26,10 @@ function linear(x, y, a, b) {
 }
 
 export function equation(entry, values) {
+  if (entry.vertices) {
+    const coordinates = entry.vertices.map(([x, y]) => '(' + transformPoint(x, y, entry.layer.transform).map(num).join(',') + ')')
+    return '\\operatorname{polygon}(' + coordinates.join(',') + ')'
+  }
   const [exprX, exprY] = entry.layer.equations
   const {rotation, offset: [ox, oy], scale: [sx, sy]} = entry.layer.transform
   const s = Math.sin(rotation)
@@ -51,7 +56,7 @@ export function desmos(scene) {
     version: 1, viewport: [...scene.view], paper: scene.palette[scene.background],
     expressions: checked.compiled.map(entry => ({
       id: entry.layer.id, latex: equation(entry, values),
-      domain: entry.layer.kind === 'ellipse' ? null : entry.layer.domain.map(value => Number(num(value))),
+      domain: ['ellipse', 'polygon'].includes(entry.layer.kind) ? null : entry.layer.domain.map(value => Number(num(value))),
       color: scene.palette[entry.layer.paint.color],
       mode: entry.layer.kind === 'stroke' ? 'line' : 'fill',
       opacity: entry.layer.paint.opacity, width: entry.layer.paint.width

@@ -1,6 +1,7 @@
 import {illustration, replacePetalCount} from '../src/art.js'
 import {add, cos, mul, sin, v} from '../src/ast.js'
 import {baseScene, layer} from '../src/scene.js'
+import {COMPOSITION_SAMPLE, compileComposition} from '../src/composition.js'
 
 export const DESMOS_URL = 'https://www.desmos.com/calculator'
 export const LIVE_COLOR_MAX = 0.020
@@ -20,6 +21,7 @@ export function desmosCases() {
   )
   return [
     ['micro', micro],
+    ['text-composition', compileComposition(COMPOSITION_SAMPLE).scene],
     ['bloom', bloom],
     ['bloom-revised', replacePetalCount(bloom, 12)],
     ['orbit', illustration('orbit', {count: 9, phase: 0.29})],

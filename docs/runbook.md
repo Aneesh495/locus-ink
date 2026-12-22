@@ -7,11 +7,12 @@
 | Run unit and integration tests | `npm test` |
 | Run a standalone Chrome workflow | `node tools/browser.js .evidence/browser` |
 | Verify live Desmos | `node tools/desmos-live.js .evidence/desmos-live` then `node tools/verify-desmos.js .evidence/desmos-live` |
+| Run text compositions | `node tools/composition-eval.js .evidence/compositions` then `node tools/verify-composition.js .evidence/compositions` |
 | Run artist holdout | `node tools/artist-eval.js .evidence/artist-holdout` then `node tools/verify-artist.js .evidence/artist-holdout` |
 | Train checkpoints locally | `npm run train -- .evidence/training` |
 | Generate a new evidence directory | `npm run acceptance -- .evidence/acceptance` |
 | Replay that directory | `npm run verify -- .evidence/acceptance` |
-| Package an exact local source commit | `npm run release -- v0.1.0-preview.4 <40-character-sha> <new-directory>` |
+| Package an exact local source commit | `npm run release -- v0.1.0-preview.5 <40-character-sha> <new-directory>` |
 
 Override Chrome with the `LOCUS_CHROME` executable path. The browser harness uses an isolated profile and a loopback server. Use the recorded Node version, platform and CPU architecture to reproduce the full synthetic campaign byte for byte. The artist verifier permits only bounded scene coefficient roundoff on a different platform and checks the equations and PNG bytes exactly. The software also runs natively on macOS with the pinned runtime.
 

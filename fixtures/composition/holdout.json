@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "input": "Explicit independent text instructions with declared geometry. Prompts were authored before running the composition evaluator.",
+  "records": [
+    {
+      "id": "lighthouse",
+      "title": "Harbor light",
+      "lines": ["paper #182d3f", "moon circle #f6d993 at (5,5) radius 1.8", "base rectangle #295d6e at (0,-5.2) size (12,1.2) lock", "tower rectangle #ead9be above base by 3.5 size (2.2,6)", "roof triangle #c95c46 above tower by 3.5 size (3.4,1.8)", "lamp circle #e99353 above tower by 1.8 radius 0.45", "wave arc #80afaa at (0,-5.4) radii (5,1.3) angles -170 -10 width 0.16"],
+      "probe": [0,-1.7,"#ead9be"], "lock": "base"
+    },
+    {
+      "id": "kite",
+      "title": "Kite weather",
+      "lines": ["paper #f5e5c8", "sail rectangle #bd5b4e at (-0.5,2.4) size (5.2,5.2) turn 45 lock", "tip triangle #eaa660 at (0.45,2.4) size (3.4,4.6) turn -90", "seam line #75374a at (-0.5,-1.3) by (0,7.1) width 0.1", "tail arc #566b6a at (-1,-1.4) radii (2.8,4.2) angles -90 10 width 0.12", "bow star #cf766c at (-1.26,-5.4) points 4 radii (0.75,0.25)", "bowtip star #c39b54 at (0.9,-4.6) points 4 radii (0.66,0.22)"],
+      "probe": [-2,2.4,"#bd5b4e"], "lock": "sail"
+    },
+    {
+      "id": "trolley",
+      "title": "Copper line",
+      "lines": ["paper #26384b", "rail line #e6c196 at (-8,-3) by (16,0) width 0.13 lock", "body rectangle #d97853 at (0,0) size (10,4)", "roof rectangle #edb473 above body by 2.2 size (11,0.6)", "leftlight rectangle #faf0d0 at (-2.4,0.8) size (2,1.25)", "rightlight rectangle #faf0d0 right of leftlight by 4.8 size (2,1.25)", "wheel_l circle #302630 at (-3.2,-2.1) radius 0.85", "wheel_r circle #302630 right of wheel_l by 6.4 radius 0.85"],
+      "probe": [0,-0.7,"#d97853"], "lock": "rail"
+    },
+    {
+      "id": "rocket",
+      "title": "Night launch",
+      "lines": ["paper #262641", "star star #f5db96 at (5,5) points 5 radii (1.2,0.36)", "body ellipse #e6dcc6 at (0,0) radii (1.5,4.2) lock", "nose triangle #cc6359 above body by 3.8 size (2.5,2)", "window circle #398e96 above body by 1.7 radius 0.65", "flame triangle #f5ac61 below body by 4.6 size (1.35,2.9) turn 180", "fin_l triangle #cc6359 at (-1.5,-2.7) size (1.8,2)", "fin_r triangle #cc6359 right of fin_l by 3 size (1.8,2)"],
+      "probe": [0,1.7,"#398e96"], "lock": "body"
+    },
+    {
+      "id": "mountain",
+      "title": "Blue hour",
+      "lines": ["paper #1f2c49", "sun circle #e8a570 at (2,3.3) radius 3 lock", "back triangle #726b93 at (0,-0.7) size (15,8.8)", "far triangle #5d6c90 at (5,-1.8) size (11,7.5)", "front triangle #476571 at (-3,-1.7) size (11,8.6)", "bank rectangle #304d59 at (0,-5.3) size (20,2.3)", "glint line #b1bcb0 at (-2.6,-5.1) by (5.2,0) width 0.17"],
+      "probe": [2,5,"#e8a570"], "lock": "sun"
+    },
+    {
+      "id": "lantern",
+      "title": "Lantern at dusk",
+      "lines": ["paper #253940", "halo circle #40525e at (1,0.5) radius 6.2 lock", "glass ellipse #dc8654 at (1,0) radii (2.3,3.8)", "top rectangle #f6cc86 above glass by 3 size (5,0.6)", "bottom rectangle #875546 below glass by 3 size (4.8,0.65)", "hoop arc #e8b675 at (1,3.1) radii (1.55,1.7) angles 0 180 width 0.14", "flame star #fff0af at (1,-0.2) points 4 radii (1.18,0.32) turn 45", "frame line #713f42 at (-0.6,-2.8) by (0,5.65) width 0.16"],
+      "probe": [1,-0.2,"#fff0af"], "lock": "halo"
+    },
+    {
+      "id": "robot",
+      "title": "Signal reader",
+      "lines": ["paper #eee0c4", "aerial line #52686a at (0,3) by (0,2.6) width 0.2", "light circle #bc5f54 above aerial by 2.7 radius 0.38", "face rectangle #5e8180 at (0,0.1) size (8,6) lock", "eye_l circle #f7e6bb at (-1.9,1) radius 0.75", "eye_r circle #f7e6bb right of eye_l by 3.8 radius 0.75", "mouth rectangle #2e424c below face by 1.35 size (4,0.6)", "tooth_l line #e2c294 at (-1.25,-1.35) by (0,0.25) width 0.07"],
+      "probe": [1.9,1,"#f7e6bb"], "lock": "face"
+    },
+    {
+      "id": "hourglass",
+      "title": "Sand and brass",
+      "lines": ["paper #362a40", "upper triangle #c89077 at (0,2.05) size (7,4.1) turn 180 opacity 0.7", "lower triangle #c89077 below upper by 4.1 size (7,4.1) opacity 0.7", "sand triangle #f4c37a at (0,-2.85) size (5.1,1.8)", "rail_t rectangle #e1ac62 at (0,4.2) size (8.4,0.65) lock", "rail_b rectangle #e1ac62 below rail_t by 8.4 size (8.4,0.65)", "grain circle #fff1b9 at (0,-0.7) radius 0.12"],
+      "probe": [0,-3,"#f4c37a"], "lock": "rail_t"
+    },
+    {
+      "id": "rain",
+      "title": "Rain window",
+      "lines": ["paper #2b3950", "glass rectangle #465e78 at (0,0) size (10,12) lock", "cloud_l ellipse #adb4cb at (-2,1.7) radii (2,1.25)", "cloud_r ellipse #adb4cb right of cloud_l by 3.5 radii (2.45,1.05)", "cloud_t circle #adb4cb at (0,2.8) radius 1.65", "rain_l line #c0caeb at (-2.8,0) by (-1,-3) width 0.16", "rain_c line #c0caeb right of rain_l by 2.4 by (-1,-3) width 0.16", "rain_r line #c0caeb right of rain_c by 2.4 by (-1,-3) width 0.16"],
+      "probe": [0,3,"#adb4cb"], "lock": "glass"
+    },
+    {
+      "id": "bridge",
+      "title": "Moon bridge",
+      "lines": ["paper #182d3f", "moon circle #e5cf99 at (0,2.7) radius 3 lock", "bank rectangle #304e66 at (0,-4.6) size (20,4)", "span arc #f3ba80 at (0,-3.75) radii (6.2,2.6) angles 0 180 width 0.34", "walk line #dd9b70 at (-6.6,-1.32) by (13.2,0) width 0.18", "post_l line #dd9b70 at (-4.4,-3.5) by (0,2.1) width 0.11", "post_r line #dd9b70 right of post_l by 8.8 by (0,2.1) width 0.11"],
+      "probe": [0,3.5,"#e5cf99"], "lock": "moon"
+    },
+    {
+      "id": "horizon_pigments",
+      "title": "Two borrowed pigments",
+      "lines": ["paper #edf0e2", "ground rectangle #4f5962 at (0,-4) size (14,1.4) lock", "west rectangle sample at (-4,1) size (4,4)", "east circle sample right of west by 8 radius 2"],
+      "reference": {"left":"#c86451","right":"#527f95"},
+      "probe": [4,1,"#527f95"], "lock": "ground"
+    },
+    {
+      "id": "prism_pigments",
+      "title": "Pigment prisms",
+      "lines": ["paper #e5dac5", "stand rectangle #5f4f59 at (0,-4.3) size (11,0.8) lock", "leftprism triangle sample at (-3,0) size (4.2,5.7)", "rightprism triangle sample right of leftprism by 6 size (4.2,5.7) turn 180", "sun sector #d8975e at (0,4.4) radii (2.1,1.6) angles 0 180"],
+      "reference": {"left":"#817199","right":"#629789"},
+      "probe": [-3,0,"#817199"], "lock": "stand"
+    }
+  ]
+}

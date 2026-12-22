@@ -151,8 +151,8 @@ for (const [index, item] of evaluations.gallery.entries()) {
   assert.deepEqual(gallery.items[index], {id, mode: item.mode, motif: record.motif, layers: scene.layers.length,
     rendererDelta: delta, editedLayer: edit.layer, editDelta: edit.delta})
   assert.equal(protectedState(scene), protectedState(edit.scene))
-  assert.deepEqual(parse(files, id + '-scene'), scene)
-  assert.deepEqual(parse(files, id + '-edited'), edit.scene)
+  assert.equal(checksum(pretty(scene)), checksum(files[id + '-scene.json']), 'gallery scene identity')
+  assert.equal(checksum(pretty(edit.scene)), checksum(files[id + '-edited.json']), 'edited gallery scene identity')
   assert.deepEqual(equations, desmos(scene))
   assert.equal(checksum(ppm(reference)), checksum(files[id + '-reference.ppm']))
   assert.equal(checksum(png(primary)), checksum(files[id + '-render.png']))

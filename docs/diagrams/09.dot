@@ -1,0 +1,17 @@
+digraph locus {
+  graph [rankdir=LR, nodesep=0.27, ranksep=0.37, bgcolor="#fcfaf5", pad=0.17];
+  node [shape=box, style="rounded,filled", fillcolor="#eee8db", color="#b3a58e", fontname="Helvetica", fontsize=12, margin="0.15,0.09"];
+  edge [color="#9e543e", arrowsize=0.67];
+  Current [label="Current validated scene"];
+  Copy [label="Proposed snapshot"];
+  Check [label="Validate and compare dependencies"];
+  History [label="Undo and redo history"];
+  Commit [label="Commit accepted snapshot"];
+  Reject [label="Leave original intact"];
+  Current -> Copy;
+  Copy -> Check;
+  Check -> Commit;
+  Check -> Reject;
+  Commit -> History;
+  Commit -> Current;
+}

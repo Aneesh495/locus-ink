@@ -1,0 +1,20 @@
+digraph locus {
+  graph [rankdir=LR, nodesep=0.27, ranksep=0.37, bgcolor="#fcfaf5", pad=0.17];
+  node [shape=box, style="rounded,filled", fillcolor="#eee8db", color="#b3a58e", fontname="Helvetica", fontsize=12, margin="0.15,0.09"];
+  edge [color="#9e543e", arrowsize=0.67];
+  Recipe [label="Frozen split recipe"];
+  Train [label="320 synthetic scenes"];
+  Validation [label="64 validation scenes"];
+  Held [label="60 held-out scenes"];
+  Scratch [label="Three scratch fits"];
+  Seed [label="Validation seed selection"];
+  Measure [label="Held-out measurements"];
+  Recipe -> Train;
+  Recipe -> Validation;
+  Recipe -> Held;
+  Train -> Scratch;
+  Scratch -> Seed;
+  Validation -> Seed;
+  Seed -> Measure;
+  Held -> Measure;
+}

@@ -1,0 +1,16 @@
+digraph locus {
+  graph [rankdir=LR, nodesep=0.27, ranksep=0.37, bgcolor="#fcfaf5", pad=0.17];
+  node [shape=box, style="rounded,filled", fillcolor="#eee8db", color="#b3a58e", fontname="Helvetica", fontsize=12, margin="0.15,0.09"];
+  edge [color="#9e543e", arrowsize=0.67];
+  Commit [label="Dispatched Git SHA"];
+  Archive [label="Clean Git archive"];
+  Tests [label="CLI, Chrome and evidence gates"];
+  Draft [label="Draft assets and manifest"];
+  Published [label="Published prerelease"];
+  Fetch [label="Download and verify public bytes"];
+  Commit -> Archive;
+  Archive -> Tests;
+  Tests -> Draft;
+  Draft -> Published;
+  Published -> Fetch;
+}

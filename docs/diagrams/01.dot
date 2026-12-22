@@ -1,0 +1,16 @@
+digraph locus {
+  graph [rankdir=LR, nodesep=0.27, ranksep=0.37, bgcolor="#fcfaf5", pad=0.17];
+  node [shape=box, style="rounded,filled", fillcolor="#eee8db", color="#b3a58e", fontname="Helvetica", fontsize=12, margin="0.15,0.09"];
+  edge [color="#9e543e", arrowsize=0.67];
+  Input [label="Text and reference"];
+  Proposal [label="Multimodal proposal"];
+  Search [label="Bounded program search"];
+  Scene [label="Portable scene"];
+  Editor [label="Studio or CLI"];
+  Replay [label="Equation replay"];
+  Input -> Proposal;
+  Proposal -> Search;
+  Search -> Scene;
+  Scene -> Editor;
+  Scene -> Replay;
+}

@@ -1,0 +1,25 @@
+name: Verify studio
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: locus-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - run: |
+          npm run bootstrap
+          npm test
+          npm run demo -- --out .evidence/demo
+          node src/cli.js check --scene .evidence/demo/revised.scene.json --equations .evidence/demo/revised.expressions.json
+          node tools/browser.js .evidence/browser

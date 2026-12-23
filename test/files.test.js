@@ -22,3 +22,19 @@ test('P6 parser preserves pixel bytes that happen to be whitespace', () => {
   assert.deepEqual([...readPPM(bytes).pixels], [10, 32, 13])
   assert.throws(() => readPPM(bytes.subarray(0, -1)), /wrong PPM payload/)
 })
+
+test('PPM dimensions are literal positive ASCII decimal tokens', () => {
+  const pixels = Buffer.from([1, 2, 3])
+  for (const width of ['1e0', '0x1', '+1', '1.0', '1_0']) {
+    assert.throws(() => readPPM(Buffer.concat([
+      Buffer.from('P6\n' + width + ' 1\n255\n'), pixels
+    ])), /invalid PPM dimensions/)
+  }
+  // Node's ASCII decoder masks the high bit; 0xb1 must not become '1'.
+  assert.throws(() => readPPM(Buffer.concat([
+    Buffer.from('P6\n'), Buffer.from([0xb1]), Buffer.from(' 1\n255\n'), pixels
+  ])), /invalid PPM dimensions/)
+  assert.deepEqual([...readPPM(Buffer.concat([
+    Buffer.from('P6\n001 1\n255\n'), pixels
+  ])).pixels], [...pixels])
+})

@@ -40,12 +40,15 @@ export function readPPM(data) {
     }
     const start = cursor
     while (cursor < Math.min(2048, data.length) && ![9, 10, 13, 32].includes(data[cursor])) cursor++
-    return data.toString('ascii', start, cursor)
+    // latin1 preserves invalid high-bit bytes so the token grammar rejects them.
+    return data.toString('latin1', start, cursor)
   }
   assert(token() === 'P6', 'reference', 'expected binary P6 PPM', 'INVALID_REFERENCE')
-  const width = Number(token())
-  const height = Number(token())
-  assert(Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0 &&
+  const widthToken = token()
+  const heightToken = token()
+  const width = Number(widthToken)
+  const height = Number(heightToken)
+  assert(/^[0-9]+$/.test(widthToken) && /^[0-9]+$/.test(heightToken) && Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0 &&
     width * height <= 1_048_576 && token() === '255', 'reference', 'invalid PPM dimensions or max value', 'INVALID_REFERENCE')
   assert([9, 10, 13, 32].includes(data[cursor]), 'reference', 'missing PPM binary separator', 'INVALID_REFERENCE')
   cursor += data[cursor] === 13 && data[cursor + 1] === 10 ? 2 : 1

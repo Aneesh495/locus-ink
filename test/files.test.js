@@ -1,9 +1,10 @@
 import {test} from 'node:test'
+import {spawnSync} from 'node:child_process'
 import assert from 'node:assert/strict'
-import {mkdtemp, readFile, readdir, rm} from 'node:fs/promises'
+import {mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {readPPM, writeBundle} from '../src/files.js'
+import {readPPM, writeBundle, boundedFile} from '../src/files.js'
 
 test('duplicate and failed writes keep the committed artifact intact', async () => {
   const root = await mkdtemp(join(tmpdir(), 'locus-files-'))
@@ -37,4 +38,25 @@ test('PPM dimensions are literal positive ASCII decimal tokens', () => {
   assert.deepEqual([...readPPM(Buffer.concat([
     Buffer.from('P6\n001 1\n255\n'), pixels
   ])).pixels], [...pixels])
+})
+
+
+test('bounded reads reject FIFOs without waiting for a writer', {skip: process.platform === 'win32'}, async () => {
+  const root = await mkdtemp(join(tmpdir(), 'locus-fifo-'))
+  try {
+    const path = join(root, 'pipe')
+    assert.equal(spawnSync('mkfifo', [path]).status, 0)
+    const moduleURL = new URL('../src/files.js', import.meta.url).href
+    const script = `import {boundedFile} from ${JSON.stringify(moduleURL)}
+      try { await boundedFile(process.argv[1], 8); process.exitCode = 2 }
+      catch (error) { if (!/bounded regular file/.test(error.message)) throw error }`
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', script, path],
+      {timeout: 1500, encoding: 'utf8'})
+    assert.equal(result.error, undefined, 'reader must not block on FIFO')
+    assert.equal(result.status, 0, result.stderr)
+    const regular = join(root, 'regular')
+    await writeFile(regular, '12345678')
+    assert.equal((await boundedFile(regular, 8)).toString(), '12345678')
+    await assert.rejects(boundedFile(regular, 7), /bounded regular file/)
+  } finally { await rm(root, {force: true, recursive: true}) }
 })

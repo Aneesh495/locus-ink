@@ -61,11 +61,12 @@ export function register(source, target, iterations = 14) {
   let accepted = 0
   const sourceCenter = imageCenter(source)
   const targetCenter = imageCenter(target)
-  const shift = targetCenter.map((value, axis) => clamp(value - sourceCenter[axis], -0.16 * source.width, 0.16 * source.width))
+  const bounds = [0.16 * source.width, 0.16 * source.height]
+  const shift = targetCenter.map((value, axis) => clamp(value - sourceCenter[axis], -bounds[axis], bounds[axis]))
   for (const scale of [0.92, 1, 1.08]) {
     for (const factor of [0, 0.75, 1.1]) {
-      const seed = [clamp(shift[0] * factor, -0.16 * source.width, 0.16 * source.width),
-        clamp(shift[1] * factor, -0.16 * source.width, 0.16 * source.width), scale]
+      const seed = [clamp(shift[0] * factor, -bounds[0], bounds[0]),
+        clamp(shift[1] * factor, -bounds[1], bounds[1]), scale]
       const {loss} = visibilityLoss(source, target, seed)
       if (loss < current) {
         transform = seed
@@ -80,7 +81,7 @@ export function register(source, target, iterations = 14) {
     for (const rate of [1, 0.5, 0.25]) {
       const trial = transform.map((value, axis) => {
         const next = value - rate * step[axis] * gradient[axis]
-        return axis === 2 ? clamp(next, 0.77, 1.20) : clamp(next, -0.16 * source.width, 0.16 * source.width)
+        return axis === 2 ? clamp(next, 0.77, 1.20) : clamp(next, -bounds[axis], bounds[axis])
       })
       const {loss} = visibilityLoss(source, target, trial)
       if (loss >= current - 1e-8) continue

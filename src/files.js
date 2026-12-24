@@ -1,4 +1,5 @@
 import {open, mkdir, mkdtemp, rename, rm, writeFile, lstat} from 'node:fs/promises'
+import {constants} from 'node:fs'
 import {dirname, basename, resolve, join} from 'node:path'
 import {createHash} from 'node:crypto'
 import {deflateSync} from 'node:zlib'
@@ -8,7 +9,7 @@ export const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 export const pretty = value => JSON.stringify(value, null, 2) + '\n'
 
 export async function boundedFile(path, max) {
-  const file = await open(path, 'r')
+  const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK)
   try {
     const stat = await file.stat()
     assert(stat.isFile() && stat.size <= max, path, 'not a bounded regular file', 'WORK_LIMIT')

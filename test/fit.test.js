@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {illustration} from '../src/art.js'
 import {reconstruct} from '../src/fit.js'
 import {raster} from '../src/raster.js'
-import {visibilityLoss} from '../src/registration.js'
+import {register, visibilityLoss} from '../src/registration.js'
 
 test('registration gradient matches central differences away from grid knots', () => {
   const source = raster(illustration('coast'), 18)
@@ -63,4 +63,19 @@ test('nested contours preserve an opening on an unseen ring fixture', async () =
   assert.throws(() => reconstruct({text: 'A robot head'}), {code: 'UNSUPPORTED_INTENT'})
   const fallback = reconstruct({text: 'A robot head', image: reference})
   assert.equal(fallback.trace.intentStatus, 'reference-only')
+})
+
+// Vertical search bounds must scale with height independently of width.
+test('rectangular registration can recover tall-image vertical translations', () => {
+  const width = 8, height = 48
+  const image = top => {
+    const pixels = new Uint8Array(width * height * 3).fill(255)
+    for (let y = top; y < top + 6; y++) {
+      for (let x = 2; x < 6; x++) pixels.fill(0, (y * width + x) * 3, (y * width + x + 1) * 3)
+    }
+    return {width,height,pixels}
+  }
+  const fitted = register(image(12),image(18),0)
+  assert(fitted.transform[1] > 4, JSON.stringify(fitted))
+  assert(fitted.after < fitted.before * 0.15, JSON.stringify(fitted))
 })

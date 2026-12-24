@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {readPPM, writeBundle, boundedFile} from '../src/files.js'
+import {readPPM, writeBundle, boundedFile, ppm, png} from '../src/files.js'
 
 test('duplicate and failed writes keep the committed artifact intact', async () => {
   const root = await mkdtemp(join(tmpdir(), 'locus-files-'))
@@ -59,4 +59,18 @@ test('bounded reads reject FIFOs without waiting for a writer', {skip: process.p
     assert.equal((await boundedFile(regular, 8)).toString(), '12345678')
     await assert.rejects(boundedFile(regular, 7), /bounded regular file/)
   } finally { await rm(root, {force: true, recursive: true}) }
+})
+
+test('image encoders reject truncated and oversized RGB payloads', () => {
+  for (const encode of [ppm, png]) {
+    for (const image of [
+      {width: 1, height: 1, pixels: new Uint8Array(2)},
+      {width: 1, height: 1, pixels: new Uint8Array(4)},
+      {width: 0, height: 1, pixels: new Uint8Array(0)},
+      {width: 1.5, height: 2, pixels: new Uint8Array(9)},
+      {width: 2048, height: 2048, pixels: new Uint8Array(0)}
+    ]) assert.throws(() => encode(image), /invalid RGB image/)
+  }
+  assert.deepEqual([...readPPM(ppm({width: 1, height: 1, pixels: new Uint8Array([1,2,3])})).pixels], [1,2,3])
+  assert.equal(png({width: 1, height: 1, pixels: new Uint8Array([1,2,3])}).subarray(1,4).toString(), 'PNG')
 })

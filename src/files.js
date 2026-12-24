@@ -25,7 +25,16 @@ export async function boundedFile(path, max) {
   } finally { await file.close() }
 }
 
+function validateRGB(image) {
+  assert(image && Number.isInteger(image.width) && image.width > 0 &&
+    Number.isInteger(image.height) && image.height > 0 &&
+    image.width * image.height <= 1_048_576 && image.pixels instanceof Uint8Array &&
+    image.pixels.length === image.width * image.height * 3,
+    'image', 'invalid RGB image dimensions or payload', 'INVALID_INPUT')
+}
+
 export function ppm(image) {
+  validateRGB(image)
   return Buffer.concat([Buffer.from('P6\n' + image.width + ' ' + image.height + '\n255\n'), image.pixels])
 }
 
@@ -77,6 +86,7 @@ function pngChunk(type, bytes) {
 }
 
 export function png(image) {
+  validateRGB(image)
   const header = Buffer.alloc(13)
   header.writeUInt32BE(image.width)
   header.writeUInt32BE(image.height, 4)

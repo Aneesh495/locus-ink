@@ -45,7 +45,7 @@ export class Editor {
     if (JSON.stringify(next) === JSON.stringify(this.#scene)) return this.scene
     this.#history.push(this.#scene)
     if (this.#history.length > 36) this.#history.shift()
-    this.#scene = next
+    this.#scene = structuredClone(next)
     this.#future = []
     this.revision++
     return this.scene

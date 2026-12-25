@@ -49,15 +49,17 @@ export function sample(image, x, y, channel) {
 export function borderColor(image) {
   const {width, height, pixels} = image
   const channels = [[], [], []]
-  for (let x = 0; x < width; x++) {
-    for (const y of [0, height - 1]) {
-      for (let c = 0; c < 3; c++) channels[c].push(pixels[(y * width + x) * 3 + c])
-    }
+  // Each physical perimeter pixel contributes exactly once, including thin images.
+  const add = (x,y) => {
+    for (let c = 0; c < 3; c++) channels[c].push(pixels[(y * width + x) * 3 + c])
   }
-  for (let y = 0; y < height; y++) {
-    for (const x of [0, width - 1]) {
-      for (let c = 0; c < 3; c++) channels[c].push(pixels[(y * width + x) * 3 + c])
-    }
+  for (let x = 0; x < width; x++) {
+    add(x,0)
+    if (height > 1) add(x,height - 1)
+  }
+  for (let y = 1; y < height - 1; y++) {
+    add(0,y)
+    if (width > 1) add(width - 1,y)
   }
   return channels.map(values => values.sort((a, b) => a - b)[Math.floor(values.length / 2)])
 }

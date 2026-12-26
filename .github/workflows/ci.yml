@@ -23,3 +23,19 @@ jobs:
           npm run demo -- --out .evidence/demo
           node src/cli.js check --scene .evidence/demo/revised.scene.json --equations .evidence/demo/revised.expressions.json
           node tools/browser.js .evidence/browser
+      - name: Verify isolated native mathematical source package
+        run: |
+          node tools/package-curve-math.js "${RUNNER_TEMP}/curve-study.tgz"
+          node tools/package-curve-math.js "${RUNNER_TEMP}/curve-study-again.tgz"
+          cmp "${RUNNER_TEMP}/curve-study.tgz" "${RUNNER_TEMP}/curve-study-again.tgz"
+          mkdir -p "${RUNNER_TEMP}/curve-install"
+          cd "${RUNNER_TEMP}/curve-install"
+          npm install --offline --ignore-scripts --no-audit --no-fund --cache "${RUNNER_TEMP}/curve-npm-cache" "${RUNNER_TEMP}/curve-study.tgz"
+          (cd node_modules/locus-curve-mathematics && node --test test/curve-math.test.js)
+          printf '%s' '{"points":[["0","0"],["1","2"],["2","0"]],"tolerance":"1/2","maxNodes":3,"maxDepth":1}' | node_modules/.bin/locus-curve-math certificate > curve.json
+          node_modules/.bin/locus-curve-math replay < curve.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-curve-mathematical-source
+          path: ${{ runner.temp }}/curve-study.tgz
+          if-no-files-found: error

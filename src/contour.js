@@ -1,4 +1,4 @@
-import {add, cos, mul, sin, tau, v} from './ast.js'
+import {add, assert, cos, mul, sin, tau, v} from './ast.js'
 
 const right = [1, 0]
 const down = [0, 1]
@@ -12,7 +12,15 @@ const sides = [
 ]
 
 export function traceBoundaries(region, width, height) {
-  const occupied = new Set(region.points)
+  assert(Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0 &&
+    Number.isSafeInteger((width + 1) * (height + 1)), 'contour', 'positive integral raster dimensions required')
+  assert(Array.isArray(region?.points), 'contour', 'raster points must be an array')
+  const occupied = new Set()
+  for (const index of region.points) {
+    assert(Number.isSafeInteger(index) && index >= 0 && index < width * height,
+      'contour', 'raster point outside grid')
+    occupied.add(index)
+  }
   const outgoing = new Map()
   const edges = []
   const key = ([x, y]) => y * (width + 1) + x

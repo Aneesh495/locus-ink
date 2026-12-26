@@ -14,6 +14,8 @@ import {checksum, manifest, revision, sourceHashes} from './provenance.js'
 import {example, SPLITS} from './splits.js'
 import {SEEDS, EPOCHS, trainAll} from './training.js'
 
+try {
+
 const dir = resolve(process.argv[2] || '.evidence/acceptance')
 const expectedSha = process.argv[3] || revision()
 const load = name => readFile(join(dir, name))
@@ -160,3 +162,8 @@ for (const [index, item] of evaluations.gallery.entries()) {
 }
 console.log(pretty({verified: true, source: meta.source, gallery: gallery.items.length, targets: attempts.rows.length,
   programs: conformed.summary.legal + conformed.summary.invalid, seeds: SEEDS, changedImage: change, negativeControls: controls}))
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('Could not verify evidence: ' + reason);
+  process.exitCode = 1;
+}

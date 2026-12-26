@@ -1,0 +1,22 @@
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const run = (args) => spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', timeout: 20000 });
+
+test('verify reports a missing evidence directory without a stack trace', () => {
+  const result = run(['tools/verify.js', '/no/such']);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^Could not verify evidence: ENOENT/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
+
+test('train reports an unwritable output directory without a stack trace', () => {
+  const result = run(['tools/train.js', '/no/such/dir']);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^Could not write training output: EACCES/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});

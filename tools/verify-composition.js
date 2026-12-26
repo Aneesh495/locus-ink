@@ -4,6 +4,8 @@ import {join} from 'node:path'
 import {compositionCampaign} from './composition-campaign.js'
 import {manifest, revision} from './provenance.js'
 
+try {
+
 const directory = process.argv[2] || '.evidence/composition'
 const source = process.argv[3] || revision()
 const {files, report} = await compositionCampaign(source)
@@ -21,3 +23,8 @@ const tampered = {...observed, 'lighthouse.png': observed['lighthouse.edited.png
 assert.throws(() => compare(tampered, manifest(tampered), expected), /independent replay/)
 console.log(JSON.stringify({verified: true, source, cases: report.cases.length,
   combined: report.cases.filter(item => item.mode === 'combined').length, rejected: report.rejected, tamperControl: true}))
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('Could not verify composition evidence: ' + reason);
+  process.exitCode = 1;
+}

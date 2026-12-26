@@ -4,6 +4,8 @@ import {join} from 'node:path'
 import {artistCampaign, summarizeArtist} from './artist-campaign.js'
 import {manifest, revision} from './provenance.js'
 
+try {
+
 const dir = process.argv[2] || '.evidence/artist-holdout'
 const expectedSource = process.argv[3] || revision()
 const capturedManifest = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8'))
@@ -86,3 +88,8 @@ console.log(JSON.stringify({verified: true, source: report.source, cases: report
   sceneReplay: samePlatform ? 'byte-exact' : 'numeric scene comparison',
   unsupportedText: report.unsupportedText,
   rejectedRehashedControls: ['omitted artist task', 'altered artist render', 'changed artist scene geometry']}))
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('Could not verify artist evidence: ' + reason);
+  process.exitCode = 1;
+}

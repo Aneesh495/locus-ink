@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {evaluateCurve,splitCurve,derivativeControls,curveHull,curveChordBound,approximateCurve,verifyApproximation} from '../src/math/curve.js'
+import {evaluateCurve,splitCurve,derivativeControls,curveHull,curveChordBound,approximateCurve,verifyApproximation,encodeApproximation,replayApproximation} from '../src/math/curve.js'
 
 function choose(n,k) {
   let z=1n
@@ -87,4 +87,38 @@ test('exhaustive integer control nets agree with independent power-basis replay'
     assert.equal(approximateCurve(points,'1/8',cert.visited,10).status,'complete')
     if(cert.visited>1)assert.equal(approximateCurve(points,'1/8',cert.visited-1,10).status,'unknown')
   }
+})
+
+
+test('canonical detached envelopes independently replay or reject changed claims',()=>{
+  const points=[['0','0'],['1','2'],['2','0']]
+  const encoded=encodeApproximation(points,'2/4',3,1)
+  assert.equal(encoded,encodeApproximation(points,'1/2',3,1))
+  assert.deepEqual(replayApproximation(encoded),approximateCurve(points,'1/2',3,1))
+  assert.equal(encodeApproximation(points,'1/2',2,1),null)
+  assert.equal(replayApproximation(encoded+' '),null)
+  for(const mutate of [
+    d=>{d.version=2},d=>{d.report.visited++},d=>{d.report.leaves[0].bound='0'},
+    d=>{d.points[1][1]='3'},d=>{d.extra=true},d=>{d.report.leaves[0].extra=true}
+  ]){
+    const d=JSON.parse(encoded);mutate(d);assert.equal(replayApproximation(JSON.stringify(d)),null)
+  }
+})
+test('standalone command replays canonical bytes through subprocess',async()=>{
+  const {spawnSync}=await import('node:child_process')
+  const {fileURLToPath}=await import('node:url')
+  const cli=fileURLToPath(new URL('../src/math/curve-cli.js',import.meta.url))
+  const call=(op,doc)=>spawnSync(process.execPath,[cli,op],{input:typeof doc==='string'?doc:JSON.stringify(doc),encoding:'utf8'})
+  const points=[['0','0'],['1','2'],['2','0']]
+  const d={points,tolerance:'1/2',maxNodes:3,maxDepth:1}
+  assert.deepEqual(JSON.parse(call('evaluate',{points,t:'1/2'}).stdout),['1','1'])
+  assert.equal(JSON.parse(call('bound',{points}).stdout),'2')
+  const cert=call('certificate',d)
+  assert.equal(cert.status,0);assert.equal(cert.stdout,encodeApproximation(points,'1/2',3,1))
+  const r=call('replay',cert.stdout)
+  assert.equal(r.status,0);assert.deepEqual(JSON.parse(r.stdout),approximateCurve(points,'1/2',3,1))
+  const bad=call('replay',cert.stdout+' ')
+  assert.equal(bad.status,2);assert.equal(bad.stdout,'');assert(bad.stderr)
+  assert.deepEqual(JSON.parse(call('certificate',{...d,maxNodes:2}).stdout),{status:'unknown'})
+  assert.equal(call('evaluate',{points}).status,2)
 })

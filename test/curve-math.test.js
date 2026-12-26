@@ -122,3 +122,16 @@ test('standalone command replays canonical bytes through subprocess',async()=>{
   assert.deepEqual(JSON.parse(call('certificate',{...d,maxNodes:2}).stdout),{status:'unknown'})
   assert.equal(call('evaluate',{points}).status,2)
 })
+
+
+test('degree-twelve exact scaling and explicit one-fewer boundary',()=>{
+  const points=Array.from({length:13},(_,i)=>[String(i),String(i%2===0?20:-20)])
+  const cert=approximateCurve(points,'1/256',4095,24)
+  assert.equal(cert.status,'complete')
+  assert(cert.leaves.length>16)
+  assert(verifyApproximation(points,'1/256',4095,24,cert))
+  assert.equal(approximateCurve(points,'1/256',cert.visited-1,24).status,'unknown')
+  // Check point at t=1/2 independently: alternating Bernstein ordinates cancel.
+  assert.deepEqual(evaluateCurve(points,'1/2'),['6','0'])
+  assert.deepEqual(replayApproximation(encodeApproximation(points,'1/256',4095,24)),cert)
+})

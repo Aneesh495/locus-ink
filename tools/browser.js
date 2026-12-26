@@ -12,6 +12,8 @@ import {serve} from '../src/server.js'
 
 import {until, withChrome} from './chrome.js'
 
+try {
+
 const output = resolve(process.argv[2] || '.evidence/browser')
 await mkdir(output, {recursive: true})
 const server = await serve(0)
@@ -121,4 +123,9 @@ try {
   })
 } finally {
   server.close()
+}
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('Could not write browser evidence: ' + reason);
+  process.exitCode = 1;
 }

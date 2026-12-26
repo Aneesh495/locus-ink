@@ -20,3 +20,24 @@ test('train reports an unwritable output directory without a stack trace', () =>
   assert.match(result.stderr, /^Could not write training output: EACCES/);
   assert.doesNotMatch(result.stderr, /\n\s+at /);
 });
+
+test('artist evaluation reports an unwritable output directory without a stack trace', () => {
+  const result = run(['tools/artist-eval.js', '/no/such/dir/out']);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^Could not write artist evaluation: EACCES/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
+
+test('browser evidence reports an unwritable output directory without a stack trace', () => {
+  const result = run(['tools/browser.js', '/no/such/dir/out']);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^Could not write browser evidence: EACCES/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
+
+test('composition evaluation reports an unwritable output directory without a stack trace', () => {
+  const result = run(['tools/composition-eval.js', '/no/such/dir/out']);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^Could not write composition evaluation: EACCES/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});

@@ -8,6 +8,8 @@ import {DESMOS_URL, desmosCases, LIVE_COLOR_MAX, LIVE_IOU_MIN} from './desmos-ca
 import {metrics} from './metrics.js'
 import {manifest, revision} from './provenance.js'
 
+try {
+
 const dir = process.argv[2] || '.evidence/desmos-live'
 const signatures = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8'))
 const load = name => readFile(join(dir, name))
@@ -57,3 +59,8 @@ for (const [index, [name, scene]] of cases.entries()) {
 }
 console.log(JSON.stringify({verified: true, source: report.source, graphs: cases.length,
   rows: report.stages.reduce((sum, stage) => sum + stage.formulaCount, 0)}))
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('Could not verify Desmos evidence: ' + reason);
+  process.exitCode = 1;
+}

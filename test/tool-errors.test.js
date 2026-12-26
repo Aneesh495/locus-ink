@@ -21,6 +21,13 @@ test('train reports an unwritable output directory without a stack trace', () =>
   assert.doesNotMatch(result.stderr, /\n\s+at /);
 });
 
+test('verify-desmos reports a missing evidence directory without a stack trace', () => {
+  const result = run(['tools/verify-desmos.js', '/no/such']);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^Could not verify Desmos evidence: ENOENT/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
+
 test('artist evaluation reports an unwritable output directory without a stack trace', () => {
   const result = run(['tools/artist-eval.js', '/no/such/dir/out']);
   assert.equal(result.status, 1, result.stderr);

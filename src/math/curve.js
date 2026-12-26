@@ -213,3 +213,104 @@ export function replayApproximation(text){
     throw e
   }
 }
+
+function rangeSummary(entries){
+  const output=[]
+  for(let axis=0;axis<2;axis++){
+    let outerMin=entries[0].net[0][axis],outerMax=outerMin
+    let innerMin=outerMin,innerMax=outerMin
+    for(const e of entries){
+      for(const p of e.net){
+        const x=p[axis]
+        if(compare(x,outerMin)<0)outerMin=x
+        if(compare(x,outerMax)>0)outerMax=x
+      }
+      for(const p of [e.net[0],e.net.at(-1)]){
+        const x=p[axis]
+        if(compare(x,innerMin)<0)innerMin=x
+        if(compare(x,innerMax)>0)innerMax=x
+      }
+    }
+    output.push([outerMin,innerMin,innerMax,outerMax])
+  }
+  return output
+}
+function rangeReport(bounds){
+  return bounds.map(([outerMin,innerMin,innerMax,outerMax])=>({
+    minimum:[show(outerMin),show(innerMin)],maximum:[show(innerMax),show(outerMax)]
+  }))
+}
+function rangeGap(bounds){
+  let gap=ZERO
+  for(const [outerMin,innerMin,innerMax,outerMax] of bounds)
+    for(const x of [minus(innerMin,outerMin),minus(outerMax,innerMax)])
+      if(compare(x,gap)>0)gap=x
+  return gap
+}
+export function encloseCurveExtrema(points,tolerance,maxNodes=1023,maxDepth=16){
+  const tol=settings(tolerance,maxNodes,maxDepth),leaves=[{path:'',net:netOf(points)}]
+  let visited=1
+  for(;;){
+    const bounds=rangeSummary(leaves)
+    if(compare(rangeGap(bounds),tol)<=0)
+      return {status:'complete',visited,paths:leaves.map(x=>x.path),axes:rangeReport(bounds)}
+    // Split only a leaf whose control bounds can still improve an extremum
+    // beyond the requested enclosure width. Ties follow parameter order.
+    let candidate=-1,worst=ZERO
+    for(let i=0;i<leaves.length;i++){
+      const e=leaves[i]
+      if(e.path.length===maxDepth)continue
+      let score=ZERO
+      for(const p of e.net)for(let j=0;j<2;j++){
+        for(const x of [minus(bounds[j][1],p[j]),minus(p[j],bounds[j][2])])
+          if(compare(x,score)>0)score=x
+      }
+      if(compare(score,worst)>0){candidate=i;worst=score}
+    }
+    if(candidate<0||compare(worst,tol)<=0||visited+2>maxNodes)return {status:'unknown',visited}
+    const e=leaves[candidate],{left,right}=casteljau(e.net,HALF)
+    leaves.splice(candidate,1,{path:e.path+'0',net:left},{path:e.path+'1',net:right})
+    visited+=2
+  }
+}
+export function verifyCurveExtrema(points,tolerance,maxNodes,maxDepth,report){
+  const tol=settings(tolerance,maxNodes,maxDepth),power=powerCoefficients(netOf(points))
+  if(!report||report.status!=='complete'||!Array.isArray(report.paths)||
+     !report.paths.length||report.paths.length>2048||
+     report.visited!==2*report.paths.length-1||report.visited>maxNodes)return false
+  const leaves=[]
+  let previous=ZERO
+  for(const path of report.paths){
+    if(typeof path!=='string'||path.length>maxDepth||!/^[01]*$/.test(path))return false
+    const [a,b]=dyadic(path)
+    if(compare(a,previous)!==0)return false
+    leaves.push({path,net:restrictedNet(power,a,b)})
+    previous=b
+  }
+  if(compare(previous,ONE)!==0)return false
+  const bounds=rangeSummary(leaves)
+  return compare(rangeGap(bounds),tol)<=0&&JSON.stringify(rangeReport(bounds))===JSON.stringify(report.axes)
+}
+
+export function encodeExtrema(points,tolerance,maxNodes=1023,maxDepth=16){
+  const net=showNet(netOf(points)),tol=show(settings(tolerance,maxNodes,maxDepth))
+  const report=encloseCurveExtrema(net,tol,maxNodes,maxDepth)
+  if(report.status!=='complete')return null
+  const text=JSON.stringify({version:1,kind:'extrema',points:net,tolerance:tol,maxNodes,maxDepth,report})
+  return text.length<=MAX_ENVELOPE?text:null
+}
+export function replayExtrema(text){
+  if(typeof text!=='string'||text.length>MAX_ENVELOPE)return null
+  try{
+    const d=JSON.parse(text)
+    if(!d||d.version!==1||d.kind!=='extrema')return null
+    const points=showNet(netOf(d.points)),tolerance=show(settings(d.tolerance,d.maxNodes,d.maxDepth))
+    if(!verifyCurveExtrema(points,tolerance,d.maxNodes,d.maxDepth,d.report))return null
+    const report={status:'complete',visited:d.report.visited,paths:d.report.paths,axes:d.report.axes}
+    const canonical=JSON.stringify({version:1,kind:'extrema',points,tolerance,maxNodes:d.maxNodes,maxDepth:d.maxDepth,report})
+    return canonical===text?report:null
+  }catch(e){
+    if(e instanceof RangeError||e instanceof TypeError||e instanceof SyntaxError)return null
+    throw e
+  }
+}

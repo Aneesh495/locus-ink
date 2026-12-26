@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {evaluateCurve,splitCurve,derivativeControls,curveHull,curveChordBound,approximateCurve,verifyApproximation,encodeApproximation,replayApproximation} from '../src/math/curve.js'
+import {evaluateCurve,splitCurve,derivativeControls,curveHull,curveChordBound,approximateCurve,verifyApproximation,encodeApproximation,replayApproximation,encloseCurveExtrema,verifyCurveExtrema,encodeExtrema,replayExtrema} from '../src/math/curve.js'
 
 function choose(n,k) {
   let z=1n
@@ -134,4 +134,54 @@ test('degree-twelve exact scaling and explicit one-fewer boundary',()=>{
   // Check point at t=1/2 independently: alternating Bernstein ordinates cancel.
   assert.deepEqual(evaluateCurve(points,'1/2'),['6','0'])
   assert.deepEqual(replayApproximation(encodeApproximation(points,'1/256',4095,24)),cert)
+})
+
+
+test('focused exact global range envelopes distinguish hull from attained values',()=>{
+  const p=[['0','0'],['1','2'],['2','0']]
+  assert.deepEqual(curveHull(p),[['0','2'],['0','2']])
+  const cert=encloseCurveExtrema(p,'0',3,1)
+  assert.deepEqual(cert,{status:'complete',visited:3,paths:['0','1'],axes:[
+    {minimum:['0','0'],maximum:['2','2']},{minimum:['0','0'],maximum:['1','1']}
+  ]})
+  assert(verifyCurveExtrema(p,'0',3,1,cert))
+  const falseReport=structuredClone(cert);falseReport.axes[1].maximum=['2','2']
+  assert(!verifyCurveExtrema(p,'0',3,1,falseReport))
+  assert(!verifyCurveExtrema(p,'0',3,1,{...cert,paths:['0','0']}))
+  assert.deepEqual(encloseCurveExtrema(p,'0',2,1),{status:'unknown',visited:1})
+  assert.deepEqual(encloseCurveExtrema(p,'0',3,0),{status:'unknown',visited:1})
+})
+test('refined finite extrema brackets contain independent dyadic samples',()=>{
+  for(let word=0;word<81;word++){
+    const p=Array.from({length:4},(_,i)=>[String(i),String(Math.floor(word/3**i)%3-1)])
+    const r=encloseCurveExtrema(p,'1/32',511,10)
+    assert.equal(r.status,'complete')
+    assert(verifyCurveExtrema(p,'1/32',511,10,r))
+    const ratio=s=>{const [n,d='1']=s.split('/');return [BigInt(n),BigInt(d)]}
+    const le=(a,b)=>{a=ratio(a);b=ratio(b);return a[0]*b[1]<=b[0]*a[1]}
+    for(let k=0;k<=32;k++){
+      const point=evaluateCurve(p,`${k}/32`)
+      for(let j=0;j<2;j++){
+        assert(le(r.axes[j].minimum[0],point[j]))
+        assert(le(point[j],r.axes[j].maximum[1]))
+      }
+    }
+  }
+})
+
+
+test('detached extrema envelopes and CLI replay use exact canonical bytes',async()=>{
+  const p=[['0','0'],['1','2'],['2','0']],d={points:p,tolerance:'0',maxNodes:3,maxDepth:1}
+  const text=encodeExtrema(p,'0',3,1)
+  assert.deepEqual(replayExtrema(text),encloseCurveExtrema(p,'0',3,1))
+  assert.equal(replayExtrema(text+' '),null)
+  const falseClaim=JSON.parse(text);falseClaim.report.axes[1].maximum=['2','2']
+  assert.equal(replayExtrema(JSON.stringify(falseClaim)),null)
+  const {spawnSync}=await import('node:child_process')
+  const {fileURLToPath}=await import('node:url')
+  const cli=fileURLToPath(new URL('../src/math/curve-cli.js',import.meta.url))
+  const a=spawnSync(process.execPath,[cli,'extrema-certificate'],{input:JSON.stringify(d),encoding:'utf8'})
+  assert.equal(a.status,0);assert.equal(a.stdout,text)
+  const b=spawnSync(process.execPath,[cli,'extrema-replay'],{input:a.stdout,encoding:'utf8'})
+  assert.equal(b.status,0);assert.deepEqual(JSON.parse(b.stdout),replayExtrema(text))
 })

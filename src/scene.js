@@ -70,7 +70,9 @@ export function validate(scene) {
   const ids = new Set()
   const zoom = LIMITS.raster / Math.min(scene.view[1] - scene.view[0], scene.view[3] - scene.view[2])
   let samples = 0
-  const compiled = scene.layers.map((layer, position) => {
+  // Direct editor callers can supply sparse arrays unlike parsed JSON.
+  // Visit every index rather than silently leaving an uncompiled hole.
+  const compiled = Array.from(scene.layers, (layer, position) => {
     fields(layer, ['id', 'label', 'kind', 'domain', 'equations', 'transform', 'paint', 'z', 'locked'], 'layer')
     name(layer.id, 'layer.id')
     const path = 'layers.' + layer.id

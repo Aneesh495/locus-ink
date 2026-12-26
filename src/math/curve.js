@@ -80,3 +80,110 @@ export function derivativeControls(points) {
 export function curveHull(points) {
   return hull(netOf(points))
 }
+
+const HALF = [1n,2n]
+function chordBound(net) {
+  const n=net.length-1
+  let max=ZERO
+  if(n===0)return max
+  for(let i=0;i<=n;i++){
+    const chord=interpolate(net[0],net[n],rat(BigInt(i),BigInt(n)))
+    for(let j=0;j<2;j++){
+      const diff=absolute(minus(net[i][j],chord[j]))
+      if(compare(diff,max)>0)max=diff
+    }
+  }
+  return max
+}
+export function curveChordBound(points) {
+  return show(chordBound(netOf(points)))
+}
+function settings(tolerance,maxNodes,maxDepth) {
+  const tol=parse(tolerance)
+  if(compare(tol,ZERO)<0 || !Number.isInteger(maxNodes) || maxNodes<1 || maxNodes>4095 ||
+     !Number.isInteger(maxDepth) || maxDepth<0 || maxDepth>24) {
+    throw new RangeError('Invalid finite approximation budget')
+  }
+  return tol
+}
+export function approximateCurve(points,tolerance,maxNodes=1023,maxDepth=16) {
+  const net=netOf(points),tol=settings(tolerance,maxNodes,maxDepth)
+  const queue=[{net,path:''}],leaves=[]
+  let visited=0
+  while(queue.length){
+    if(visited===maxNodes)return {status:'unknown',visited}
+    const entry=queue.pop()
+    visited++
+    const bound=chordBound(entry.net)
+    if(compare(bound,tol)<=0){
+      leaves.push({path:entry.path,from:showPoint(entry.net[0]),to:showPoint(entry.net.at(-1)),bound:show(bound)})
+    }else{
+      if(entry.path.length===maxDepth)return {status:'unknown',visited}
+      const {left,right}=casteljau(entry.net,HALF)
+      queue.push({net:right,path:entry.path+'1'},{net:left,path:entry.path+'0'})
+    }
+  }
+  return {status:'complete',visited,leaves}
+}
+// Independent exact power-basis reconstruction of the Bernstein controls on
+// a dyadic subinterval. No call to the subdivision or approximation generator.
+function binomial(n,k){
+  let z=1n
+  for(let i=1;i<=k;i++)z=z*BigInt(n-i+1)/BigInt(i)
+  return z
+}
+function powers(a,n){
+  const r=[ONE]
+  for(let i=1;i<=n;i++)r.push(times(r[i-1],a))
+  return r
+}
+function powerCoefficients(net){
+  const n=net.length-1
+  return Array.from({length:n+1},(_,k)=>[0,1].map(j=>{
+    let z=ZERO
+    for(let i=0;i<=k;i++)
+      z=plus(z,times([binomial(n,k)*binomial(k,i)*((k-i)%2?-1n:1n),1n],net[i][j]))
+    return z
+  }))
+}
+function restrictedNet(power,a,b){
+  const n=power.length-1,ap=powers(a,n),dp=powers(minus(b,a),n)
+  const local=Array.from({length:n+1},(_,k)=>[0,1].map(j=>{
+    let z=ZERO
+    for(let i=k;i<=n;i++)z=plus(z,times(times([binomial(i,k),1n],ap[i-k]),power[i][j]))
+    return times(z,dp[k])
+  }))
+  return Array.from({length:n+1},(_,i)=>[0,1].map(j=>{
+    let z=ZERO
+    for(let k=0;k<=i;k++)z=plus(z,times(rat(binomial(i,k),binomial(n,k)),local[k][j]))
+    return z
+  }))
+}
+function dyadic(path){
+  let n=0n
+  for(const bit of path)n=2n*n+BigInt(bit)
+  const d=1n<<BigInt(path.length)
+  return [rat(n,d),rat(n+1n,d)]
+}
+export function verifyApproximation(points,tolerance,maxNodes,maxDepth,report){
+  const net=netOf(points),tol=settings(tolerance,maxNodes,maxDepth)
+  if(!report || report.status!=='complete' || !Array.isArray(report.leaves) ||
+     !report.leaves.length || report.leaves.length>2048 ||
+     report.visited!==2*report.leaves.length-1 || report.visited>maxNodes)return false
+  const power=powerCoefficients(net)
+  let previous=ZERO
+  for(const leaf of report.leaves){
+    if(!leaf || typeof leaf.path!=='string' || leaf.path.length>maxDepth || !/^[01]*$/.test(leaf.path))return false
+    const [a,b]=dyadic(leaf.path)
+    if(compare(a,previous)!==0)return false
+    const local=restrictedNet(power,a,b)
+    const bound=chordBound(local)
+    if(compare(bound,tol)>0 || leaf.bound!==show(bound) ||
+       !Array.isArray(leaf.from) || !Array.isArray(leaf.to) ||
+       leaf.from.length!==2 || leaf.to.length!==2 ||
+       leaf.from.some((s,i)=>s!==show(local[0][i])) ||
+       leaf.to.some((s,i)=>s!==show(local.at(-1)[i])))return false
+    previous=b
+  }
+  return compare(previous,ONE)===0
+}

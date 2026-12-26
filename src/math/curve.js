@@ -187,3 +187,29 @@ export function verifyApproximation(points,tolerance,maxNodes,maxDepth,report){
   }
   return compare(previous,ONE)===0
 }
+
+const MAX_ENVELOPE=16*1024*1024
+export function encodeApproximation(points,tolerance,maxNodes=1023,maxDepth=16){
+  const net=showNet(netOf(points)),tol=show(settings(tolerance,maxNodes,maxDepth))
+  const report=approximateCurve(net,tol,maxNodes,maxDepth)
+  if(report.status!=='complete')return null
+  const text=JSON.stringify({version:1,points:net,tolerance:tol,maxNodes,maxDepth,report})
+  return text.length<=MAX_ENVELOPE?text:null
+}
+export function replayApproximation(text){
+  if(typeof text!=='string'||text.length>MAX_ENVELOPE)return null
+  try{
+    const d=JSON.parse(text)
+    if(!d||d.version!==1||!d.report||!Array.isArray(d.report.leaves))return null
+    const points=showNet(netOf(d.points)),tolerance=show(settings(d.tolerance,d.maxNodes,d.maxDepth))
+    if(!verifyApproximation(points,tolerance,d.maxNodes,d.maxDepth,d.report))return null
+    const report={status:'complete',visited:d.report.visited,leaves:d.report.leaves.map(l=>({
+      path:l.path,from:l.from,to:l.to,bound:l.bound
+    }))}
+    const canonical=JSON.stringify({version:1,points,tolerance,maxNodes:d.maxNodes,maxDepth:d.maxDepth,report})
+    return text===canonical?report:null
+  }catch(e){
+    if(e instanceof RangeError||e instanceof TypeError||e instanceof SyntaxError)return null
+    throw e
+  }
+}

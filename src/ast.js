@@ -154,7 +154,7 @@ export function tangent(expr, values, variable) {
   if (op === 'sum') {
     const terms = []
     for (let index = a; index <= b; index++) {
-      terms.push(tangent(c, new Map([...values, ['i', index]]), variable))
+      terms.push(tangent(c, new Map([...values, ['i', index]]), variable === 'i' ? null : variable))
     }
     return t => {
       let value = 0

@@ -4,6 +4,7 @@ import {add, cos, tau, v} from '../src/ast.js'
 import {baseScene, layer, readScene, validate} from '../src/scene.js'
 import {ellipseContains, pointAt, polyline} from '../src/geometry.js'
 import {svg} from '../src/svg.js'
+import {colorMAE} from '../src/raster.js'
 
 test('analytic ellipse, endpoint inclusion and closed interval subdivision', () => {
   const scene = baseScene('Analytic', {paper: '#ffffff', ink: '#000000'})
@@ -43,4 +44,14 @@ test('curve sensitivities agree with analytic finite-sum derivatives', async () 
   assert(Math.abs(value - 1.5 * expected) < 1e-12)
   assert(Math.abs(dt - 1.5 * rate) < 1e-12)
   assert(Math.abs(da - expected) < 1e-12)
+})
+
+test('color error requires a complete nonempty RGB sample grid', () => {
+  const a={width:1,height:1,pixels:Uint8Array.of(0,0,0)}
+  const b={width:1,height:1,pixels:Uint8Array.of(255,0,0)}
+  assert.equal(colorMAE(a,b),1/3)
+  assert.equal(colorMAE(b,a),1/3)
+  assert.throws(()=>colorMAE(a,{...b,pixels:Uint8Array.of(255,0)}),/channel counts/)
+  assert.throws(()=>colorMAE({...a,pixels:Uint8Array.of(0,0)},b),/channel counts/)
+  assert.throws(()=>colorMAE({...a,width:0,pixels:new Uint8Array()}, {...a,width:0,pixels:new Uint8Array()}),/nonempty/)
 })

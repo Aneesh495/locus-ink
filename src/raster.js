@@ -157,6 +157,9 @@ export function raster(scene, width = 128, height = width, aa = 2) {
 
 export function colorMAE(a, b) {
   assert(a.width === b.width && a.height === b.height, 'metric', 'image sizes differ')
+  assert(Number.isSafeInteger(a.width) && Number.isSafeInteger(a.height) && a.width > 0 && a.height > 0, 'metric', 'expected a nonempty pixel grid')
+  const channels = 3 * a.width * a.height
+  assert(Number.isSafeInteger(channels) && a.pixels.length === channels && b.pixels.length === channels, 'metric', 'RGB channel counts differ from the grid')
   let error = 0
   for (let i = 0; i < a.pixels.length; i++) error += Math.abs(a.pixels[i] - b.pixels[i])
   return error / (255 * a.pixels.length)

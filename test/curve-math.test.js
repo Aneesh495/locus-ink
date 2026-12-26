@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {evaluateCurve,splitCurve,derivativeControls,curveHull} from '../src/math/curve.js'
+import {evaluateCurve,splitCurve,derivativeControls,curveHull,curveChordBound,approximateCurve,verifyApproximation} from '../src/math/curve.js'
 
 function choose(n,k) {
   let z=1n
@@ -52,4 +52,39 @@ test('exact derivative, convex hull, singleton and invalid mathematical domains'
   assert.throws(()=>evaluateCurve([['0',1]],'0'))
   assert.throws(()=>evaluateCurve([],'0'))
   assert.throws(()=>evaluateCurve(Array(14).fill(['0','0']),'0'))
+})
+
+
+test('exact chord bound and adaptive independent replay on synthetic rational curves',()=>{
+  const straight=[['0','0'],['1','1'],['2','2']]
+  assert.equal(curveChordBound(straight),'0')
+  assert.deepEqual(approximateCurve(straight,'0',1,0),{status:'complete',visited:1,leaves:[{path:'',from:['0','0'],to:['2','2'],bound:'0'}]})
+  const bent=[['0','0'],['1','2'],['2','0']]
+  assert.equal(curveChordBound(bent),'2')
+  const exact=approximateCurve(bent,'1/2',3,1)
+  assert.equal(exact.status,'complete')
+  assert.equal(exact.visited,3)
+  assert.deepEqual(exact.leaves.map(x=>x.bound),['1/2','1/2'])
+  assert(verifyApproximation(bent,'1/2',3,1,exact))
+  assert.deepEqual(approximateCurve(bent,'1/2',2,1),{status:'unknown',visited:2})
+  assert.deepEqual(approximateCurve(bent,'1/2',3,0),{status:'unknown',visited:1})
+  const falseBound=structuredClone(exact);falseBound.leaves[0].bound='0'
+  assert(!verifyApproximation(bent,'1/2',3,1,falseBound))
+  const wrongPoint=structuredClone(exact);wrongPoint.leaves[0].to=['0','0']
+  assert(!verifyApproximation(bent,'1/2',3,1,wrongPoint))
+  const absent=structuredClone(exact);absent.leaves.pop();absent.visited=1
+  assert(!verifyApproximation(bent,'1/2',3,1,absent))
+  const wrongOrder=structuredClone(exact);wrongOrder.leaves.reverse()
+  assert(!verifyApproximation(bent,'1/2',3,1,wrongOrder))
+  assert(!verifyApproximation(bent,'1/3',3,1,exact))
+})
+test('exhaustive integer control nets agree with independent power-basis replay',()=>{
+  for(let n=1;n<=4;n++)for(let word=0;word<3**n;word++){
+    const points=Array.from({length:n},(_,i)=>[String(i),String(Math.floor(word/3**i)%3-1)])
+    const cert=approximateCurve(points,'1/8',511,10)
+    assert.equal(cert.status,'complete')
+    assert(verifyApproximation(points,'1/8',511,10,cert))
+    assert.equal(approximateCurve(points,'1/8',cert.visited,10).status,'complete')
+    if(cert.visited>1)assert.equal(approximateCurve(points,'1/8',cert.visited-1,10).status,'unknown')
+  }
 })

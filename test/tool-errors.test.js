@@ -20,3 +20,17 @@ test('train reports an unwritable output directory without a stack trace', () =>
   assert.match(result.stderr, /^Could not write training output: EACCES/);
   assert.doesNotMatch(result.stderr, /\n\s+at /);
 });
+
+test('verify-artist reports a missing evidence directory without a stack trace', () => {
+  const result = run(['tools/verify-artist.js', '/no/such']);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^Could not verify artist evidence: ENOENT/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
+
+test('verify-composition reports a missing evidence directory without a stack trace', () => {
+  const result = run(['tools/verify-composition.js', '/no/such']);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^Could not verify composition evidence: ENOENT/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import {readFileSync} from 'node:fs'
 import {evaluateCurve,splitCurve,derivativeControls,curveHull,curveChordBound,
-  approximateCurve,encodeApproximation,replayApproximation,encloseCurveExtrema,encodeExtrema,replayExtrema} from './curve.js'
+  approximateCurve,encodeApproximation,replayApproximation,encloseCurveExtrema,encodeExtrema,replayExtrema,
+  closedCurveMoments,compoundCurveMoments,affineCurveMoments} from './curve.js'
 
 function main(){
   const [operation,...rest]=process.argv.slice(2)
-  if(rest.length||!['evaluate','split','derivative','hull','bound','approximate','certificate','replay','extrema','extrema-certificate','extrema-replay'].includes(operation))
+  if(rest.length||!['evaluate','split','derivative','hull','bound','approximate','certificate','replay','extrema','extrema-certificate','extrema-replay','moments','compound-moments','affine-moments'].includes(operation))
     throw new RangeError('Expected one finite curve command')
   const input=readFileSync(0,'utf8')
   if(input.length>16*1024*1024)throw new RangeError('Mathematical input too large')
@@ -15,7 +16,9 @@ function main(){
     process.stdout.write(JSON.stringify(r)+'\n');return
   }
   const d=JSON.parse(input)
-  const fields=['points']
+  const fields=operation==='compound-moments'?['contours']:
+    operation==='moments'?['segments']:
+    operation==='affine-moments'?['segments','transform']:['points']
   if(operation==='evaluate'||operation==='split')fields.push('t')
   if(['approximate','certificate','extrema','extrema-certificate'].includes(operation))fields.push('tolerance','maxNodes','maxDepth')
   if(!d||typeof d!=='object'||Array.isArray(d)||Object.keys(d).length!==fields.length||
@@ -27,6 +30,9 @@ function main(){
     case 'derivative':result=derivativeControls(d.points);break
     case 'hull':result=curveHull(d.points);break
     case 'bound':result=curveChordBound(d.points);break
+    case 'moments':result=closedCurveMoments(d.segments);break
+    case 'compound-moments':result=compoundCurveMoments(d.contours);break
+    case 'affine-moments':result=affineCurveMoments(d.segments,d.transform);break
     case 'approximate':result=approximateCurve(d.points,d.tolerance,d.maxNodes,d.maxDepth);break
     case 'extrema':result=encloseCurveExtrema(d.points,d.tolerance,d.maxNodes,d.maxDepth);break
     case 'certificate':

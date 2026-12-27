@@ -181,8 +181,8 @@ export function verifyApproximation(points,tolerance,maxNodes,maxDepth,report){
     if(compare(bound,tol)>0 || leaf.bound!==show(bound) ||
        !Array.isArray(leaf.from) || !Array.isArray(leaf.to) ||
        leaf.from.length!==2 || leaf.to.length!==2 ||
-       leaf.from.some((s,i)=>s!==show(local[0][i])) ||
-       leaf.to.some((s,i)=>s!==show(local.at(-1)[i])))return false
+       [0,1].some(i=>leaf.from[i]!==show(local[0][i])) ||
+       [0,1].some(i=>leaf.to[i]!==show(local.at(-1)[i])))return false
     previous=b
   }
   return compare(previous,ONE)===0

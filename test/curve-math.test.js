@@ -185,3 +185,16 @@ test('detached extrema envelopes and CLI replay use exact canonical bytes',async
   const b=spawnSync(process.execPath,[cli,'extrema-replay'],{input:a.stdout,encoding:'utf8'})
   assert.equal(b.status,0);assert.deepEqual(JSON.parse(b.stdout),replayExtrema(text))
 })
+
+
+test('detached exact curve endpoints require both coordinates',()=>{
+  const points=[['0','0'],['1','2'],['2','0']]
+  const proof=approximateCurve(points,'1/2',3,1)
+  assert(verifyApproximation(points,'1/2',3,1,proof))
+  for(const endpoint of ['from','to'])for(const axis of [0,1]){
+    const changed=structuredClone(proof)
+    delete changed.leaves[0][endpoint][axis]
+    assert.equal(changed.leaves[0][endpoint].length,2)
+    assert(!verifyApproximation(points,'1/2',3,1,changed))
+  }
+})

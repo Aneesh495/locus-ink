@@ -19,3 +19,36 @@ The degree-twelve alternating synthetic net tests exact cancellation at the midp
 Exact coordinate extrema can be enclosed independently of polyline approximation. Each dyadic control net supplies an outer interval by its convex hull. Evaluated endpoints supply an attained inner interval. The global minimum lies between the smallest control and smallest attained sample; the maximum lies between the largest attained sample and largest control. Refine only the leaf whose possible improvement beyond the known inner extrema is largest, with deterministic left-to-right ties. Global enclosure terminates when both ends of both coordinates are within the requested tolerance; otherwise the node/depth budget yields unknown with no partial certificate. The verifier reconstructs every dyadic net by the independent power-basis formula, checks exact partition coverage and recomputes both extrema intervals. A quadratic with control ordinate 2 but actual maximum 1 is resolved exactly in three nodes. Tests also check 81 finite cubic nets and 2,673 exact parameter samples against the reported brackets.
 
 The command supports `extrema`, `extrema-certificate`, and `extrema-replay`; the detached version-one extrema envelope is distinct from the chord approximation envelope and binds its exact inputs and global bounds. A complete independently verified range report is required for certificate generation.
+
+
+## Closed-outline signed moments
+
+Closed rational control nets can be integrated exactly without a sampled
+polyline. For a scalar degree-n Bernstein polynomial, every basis function
+integrates to 1/(n+1). Products stay in the combined-degree Bernstein basis:
+the coefficient at k sums the products at i+j=k with weight
+C(n,i) C(m,j) / C(n+m,k). This preserves exact arithmetic without converting
+high-degree alternating control nets to separately cancelling monomials.
+
+For an exactly joined closed outline, signed area is
+(∮x dy − ∮y dx)/2. The signed first coordinate moments are
+∮x² dy/2 and −∮y² dx/2. Their ratios to signed area give the signed centroid;
+zero signed area deliberately returns no centroid. These are winding
+integrals, not an assertion that a self-intersecting SVG has this unsigned
+fill area. Reversing orientation reverses all three integrals.
+
+Compound contours add their signed measures, so a reversed inner contour
+subtracts exactly. The affine moment operation maps x'=a*x+b*y+tx and
+y'=c*x+d*y+ty using the signed determinant and transforms the first moments
+as linear coordinates plus translation times area. It never constructs a
+sampled or transformed control net. Reflections reverse signed mass; a
+singular affine map has zero signed area and no centroid.
+
+The native acceptance uses an independent power-basis integration oracle
+on 729 cubic closed loops, de Casteljau split invariance at 1/3, exact
+rectangle and quadratic controls, cancellation and invalid closure.
+448 more controls independently transform each integer control point and
+reintegrate the complete outline. Rational affine coefficients and
+collapsed outlines are included. This remains a standalone synthetic
+illustration mathematics toolkit: no scene renderer or source image
+is accessed or modified.

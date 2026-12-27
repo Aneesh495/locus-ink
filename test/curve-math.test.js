@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {evaluateCurve,splitCurve,derivativeControls,curveHull,curveChordBound,approximateCurve,verifyApproximation,encodeApproximation,replayApproximation,encloseCurveExtrema,verifyCurveExtrema,encodeExtrema,replayExtrema,closedCurveMoments} from '../src/math/curve.js'
+import {evaluateCurve,splitCurve,derivativeControls,curveHull,curveChordBound,approximateCurve,verifyApproximation,encodeApproximation,replayApproximation,encloseCurveExtrema,verifyCurveExtrema,encodeExtrema,replayExtrema,closedCurveMoments,compoundCurveMoments,affineCurveMoments} from '../src/math/curve.js'
 
 function choose(n,k) {
   let z=1n
@@ -281,4 +281,42 @@ test('signed area respects orientation, exact closure, and zero signed mass',()=
   assert.throws(()=>closedCurveMoments([[['0','0'],['1','1']]]),RangeError)
   assert.throws(()=>closedCurveMoments(Array(1)),RangeError)
   assert.throws(()=>closedCurveMoments(Array(33).fill([['0','0']])),RangeError)
+})
+
+
+test('compound signed moments distinguish holes and cancellations from unsigned fills',()=>{
+  const ring=points=>points.map((x,i)=>[x,points[(i+1)%points.length]])
+  const outside=ring([['0','0'],['4','0'],['4','4'],['0','4']])
+  const hole=ring([['1','1'],['1','2'],['2','2'],['2','1']])
+  assert.deepEqual(compoundCurveMoments([outside,hole]),
+    {signedArea:'15',signedFirstMoments:['61/2','61/2'],centroid:['61/30','61/30']})
+  const reversed=outside.slice().reverse().map(s=>s.slice().reverse())
+  assert.deepEqual(compoundCurveMoments([outside,reversed]),
+    {signedArea:'0',signedFirstMoments:['0','0'],centroid:null})
+  assert.throws(()=>compoundCurveMoments([]),RangeError)
+  assert.throws(()=>compoundCurveMoments(Array(17).fill(outside)),RangeError)
+  assert.throws(()=>compoundCurveMoments([Array(32).fill([['0','0']]),
+    Array(32).fill([['0','0']]),[[['0','0']]]]),RangeError)
+})
+test('exact affine moment identities equal direct transformed controls for 448 cases',()=>{
+  const transforms=[[1,0,0,1,3,-2],[0,-1,1,0,0,0],[-1,0,0,1,4,0],
+    [2,1,0,3,-2,1],[1,2,2,1,0,0],[1,1,1,1,2,-3],[0,0,0,0,1,2]]
+  let cases=0
+  for(let x=-2;x<=1;x++)for(let y=-2;y<=1;y++)for(let z=-2;z<=1;z++){
+    const arc=[['0','0'],[String(x),String(y)],[String(z),String(x)],['2','0']]
+    const shape=[arc,[['2','0'],['0','0']]]
+    for(const [a,b,c,d,tx,ty] of transforms){
+      const direct=shape.map(net=>net.map(([x,y])=>
+        [String(a*Number(x)+b*Number(y)+tx),String(c*Number(x)+d*Number(y)+ty)]))
+      assert.deepEqual(affineCurveMoments(shape,[a,b,c,d,tx,ty].map(String)),closedCurveMoments(direct))
+      cases++
+    }
+  }
+  assert.equal(cases,448)
+  const p=[['0','0'],['3','0'],['3','2'],['0','2']]
+  const ring=p.map((x,i)=>[x,p[(i+1)%p.length]])
+  assert.deepEqual(affineCurveMoments(ring,['1/2','0','0','1/3','2/3','-1/4']),
+    {signedArea:'1',signedFirstMoments:['17/12','1/12'],centroid:['17/12','1/12']})
+  assert.throws(()=>affineCurveMoments(ring,['1','0','0','1']),RangeError)
+  assert.throws(()=>affineCurveMoments(ring,['1','0','0','1','0','1/0']),RangeError)
 })

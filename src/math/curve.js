@@ -315,3 +315,56 @@ export function replayExtrema(text){
     throw e
   }
 }
+
+
+// Product of scalar Bernstein polynomials in their combined degree.
+// Keeping the Bernstein basis avoids converting a high-degree alternating
+// control net into large, mutually cancelling power coefficients.
+function bernsteinProduct(a,b){
+  const n=a.length-1,m=b.length-1
+  return Array.from({length:n+m+1},(_,k)=>{
+    let result=ZERO
+    for(let i=Math.max(0,k-m);i<=Math.min(n,k);i++){
+      const j=k-i,weight=rat(binomial(n,i)*binomial(m,j),binomial(n+m,k))
+      result=plus(result,times(weight,times(a[i],b[j])))
+    }
+    return result
+  })
+}
+function bernsteinDerivative(controls){
+  const degree=BigInt(controls.length-1)
+  return degree===0n?[ZERO]:controls.slice(0,-1).map((x,i)=>times([degree,1n],minus(controls[i+1],x)))
+}
+function bernsteinIntegral(controls){
+  return times(controls.reduce(plus,ZERO),rat(1n,BigInt(controls.length)))
+}
+const divide=(a,b)=>rat(a[0]*b[1],a[1]*b[0])
+
+/**
+ * Exact signed area and first coordinate moments of a closed sequence of
+ * synthetic rational polynomial curves. These are signed winding integrals,
+ * not the unsigned area of a rendered fill or a physical geometry claim.
+ * The centroid is null when the signed area is zero.
+ */
+export function closedCurveMoments(segments){
+  if(!Array.isArray(segments)||segments.length<1||segments.length>32)
+    throw new RangeError('Expected 1..32 closed curve segments')
+  const nets=Array.from(segments,netOf)
+  for(let i=0;i<nets.length;i++){
+    const end=nets[i].at(-1),start=nets[(i+1)%nets.length][0]
+    if([0,1].some(j=>compare(end[j],start[j])!==0))
+      throw new RangeError('Closed curve segments must meet exactly')
+  }
+  let twiceArea=ZERO,twiceX=ZERO,twiceY=ZERO
+  for(const net of nets){
+    const x=net.map(p=>p[0]),y=net.map(p=>p[1])
+    const dx=bernsteinDerivative(x),dy=bernsteinDerivative(y)
+    twiceArea=plus(twiceArea,minus(bernsteinIntegral(bernsteinProduct(x,dy)),
+                                     bernsteinIntegral(bernsteinProduct(y,dx))))
+    twiceX=plus(twiceX,bernsteinIntegral(bernsteinProduct(bernsteinProduct(x,x),dy)))
+    twiceY=minus(twiceY,bernsteinIntegral(bernsteinProduct(bernsteinProduct(y,y),dx)))
+  }
+  const area=times(HALF,twiceArea),mx=times(HALF,twiceX),my=times(HALF,twiceY)
+  return {signedArea:show(area),signedFirstMoments:[show(mx),show(my)],
+          centroid:compare(area,ZERO)===0?null:[show(divide(mx,area)),show(divide(my,area))]}
+}

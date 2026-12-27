@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {evaluateCurve,splitCurve,derivativeControls,curveHull,curveChordBound,approximateCurve,verifyApproximation,encodeApproximation,replayApproximation,encloseCurveExtrema,verifyCurveExtrema,encodeExtrema,replayExtrema} from '../src/math/curve.js'
+import {evaluateCurve,splitCurve,derivativeControls,curveHull,curveChordBound,approximateCurve,verifyApproximation,encodeApproximation,replayApproximation,encloseCurveExtrema,verifyCurveExtrema,encodeExtrema,replayExtrema,closedCurveMoments} from '../src/math/curve.js'
 
 function choose(n,k) {
   let z=1n
@@ -209,4 +209,76 @@ test('exact curve input rejects missing coordinate and control rows',()=>{
     assert.throws(()=>curveHull(points),RangeError)
   }
   assert.deepEqual(evaluateCurve([['1','2']],'0'),['1','2'])
+})
+
+
+// Independent direct power-polynomial oracle for integer control nets. Its
+// integration uses a common factorial denominator, not Bernstein products.
+function powerAxis(net,axis){
+  const n=net.length-1
+  return Array.from({length:n+1},(_,k)=>{
+    let sum=0n
+    for(let i=0;i<=k;i++)
+      sum+=choose(n,k)*choose(k,i)*((k-i)%2?-1n:1n)*BigInt(net[i][axis])
+    return sum
+  })
+}
+function powerProduct(a,b){
+  const out=Array(a.length+b.length-1).fill(0n)
+  for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)out[i+j]+=a[i]*b[j]
+  return out
+}
+function powerDerivative(p){
+  return p.length===1?[0n]:p.slice(1).map((x,i)=>x*BigInt(i+1))
+}
+const AREA_DEN=Array.from({length:36},(_,i)=>BigInt(i+1)).reduce((a,b)=>a*b,1n)
+function powerIntegralNumerator(p){
+  return p.reduce((sum,x,i)=>sum+x*(AREA_DEN/BigInt(i+1)),0n)
+}
+function literalClosedMoments(segments){
+  let a=0n,mx=0n,my=0n
+  for(const net of segments){
+    const x=powerAxis(net,0),y=powerAxis(net,1),dx=powerDerivative(x),dy=powerDerivative(y)
+    a+=powerIntegralNumerator(powerProduct(x,dy))-powerIntegralNumerator(powerProduct(y,dx))
+    mx+=powerIntegralNumerator(powerProduct(powerProduct(x,x),dy))
+    my-=powerIntegralNumerator(powerProduct(powerProduct(y,y),dx))
+  }
+  return {a,mx,my,den:2n*AREA_DEN}
+}
+
+test('signed closed curve moments match independent 729 power polynomial controls',()=>{
+  let controls=0
+  for(let x=-4;x<=4;x++)for(let y=-4;y<=4;y++)for(let z=-4;z<=4;z++){
+    const arc=[['0','0'],[String(x),String(y)],[String(z),String(x)],['2','0']]
+    const segments=[arc,[['2','0'],['0','0']]]
+    const expected=literalClosedMoments(segments),actual=closedCurveMoments(segments)
+    equalRatio(actual.signedArea,expected.a,expected.den)
+    equalRatio(actual.signedFirstMoments[0],expected.mx,expected.den)
+    equalRatio(actual.signedFirstMoments[1],expected.my,expected.den)
+    if(expected.a===0n)assert.equal(actual.centroid,null)
+    else{
+      equalRatio(actual.centroid[0],expected.mx,expected.a)
+      equalRatio(actual.centroid[1],expected.my,expected.a)
+    }
+    const split=splitCurve(arc,'1/3')
+    assert.deepEqual(closedCurveMoments([split.left,split.right,segments[1]]),actual)
+    controls++
+  }
+  assert.equal(controls,729)
+})
+test('signed area respects orientation, exact closure, and zero signed mass',()=>{
+  const p=[['0','0'],['3','0'],['3','2'],['0','2']]
+  const ring=p.map((x,i)=>[x,p[(i+1)%p.length]])
+  assert.deepEqual(closedCurveMoments(ring),
+    {signedArea:'6',signedFirstMoments:['9','6'],centroid:['3/2','1']})
+  assert.deepEqual(closedCurveMoments(ring.slice().reverse().map(s=>s.slice().reverse())),
+    {signedArea:'-6',signedFirstMoments:['-9','-6'],centroid:['3/2','1']})
+  const arch=[[['0','0'],['1/2','1/2'],['1','0']],[['1','0'],['0','0']]]
+  assert.deepEqual(closedCurveMoments(arch),
+    {signedArea:'-1/6',signedFirstMoments:['-1/12','-1/60'],centroid:['1/2','1/10']})
+  assert.deepEqual(closedCurveMoments([[['2','3']]]),
+    {signedArea:'0',signedFirstMoments:['0','0'],centroid:null})
+  assert.throws(()=>closedCurveMoments([[['0','0'],['1','1']]]),RangeError)
+  assert.throws(()=>closedCurveMoments(Array(1)),RangeError)
+  assert.throws(()=>closedCurveMoments(Array(33).fill([['0','0']])),RangeError)
 })

@@ -33,10 +33,11 @@ const showPoint = p => p.map(show)
 const showNet = net => net.map(showPoint)
 function netOf(points) {
   if (!Array.isArray(points) || !points.length || points.length > 13 ||
-      points.some(p => !Array.isArray(p) || p.length !== 2)) {
+      Array.from(points).some(p => !Array.isArray(p) || p.length !== 2)) {
     throw new RangeError('Expected 1..13 rational coordinate pairs')
   }
-  return points.map(p => p.map(parse))
+  // Dense conversion makes missing coordinates explicit and subject to parsing.
+  return Array.from(points,p => Array.from(p,parse))
 }
 function unit(t) {
   const x = parse(t)

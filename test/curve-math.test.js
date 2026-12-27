@@ -198,3 +198,15 @@ test('detached exact curve endpoints require both coordinates',()=>{
     assert(!verifyApproximation(points,'1/2',3,1,changed))
   }
 })
+
+
+test('exact curve input rejects missing coordinate and control rows',()=>{
+  const bad=[Array(1), [Array(2)], [['1',,'x'].slice(0,2)], [[,'2']]]
+  for(const points of bad){
+    assert.throws(()=>evaluateCurve(points,'0'),RangeError)
+    assert.throws(()=>splitCurve(points,'1/2'),RangeError)
+    assert.throws(()=>derivativeControls(points),RangeError)
+    assert.throws(()=>curveHull(points),RangeError)
+  }
+  assert.deepEqual(evaluateCurve([['1','2']],'0'),['1','2'])
+})

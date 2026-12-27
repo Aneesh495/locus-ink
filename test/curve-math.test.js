@@ -320,3 +320,46 @@ test('exact affine moment identities equal direct transformed controls for 448 c
   assert.throws(()=>affineCurveMoments(ring,['1','0','0','1']),RangeError)
   assert.throws(()=>affineCurveMoments(ring,['1','0','0','1','0','1/0']),RangeError)
 })
+
+
+test('degree-twelve synthetic outline has exact independent moments and subdivision',()=>{
+  const arc=Array.from({length:13},(_,i)=>[String(i),String(i%2===0?i%3:-(i%3))])
+  const close=[arc.at(-1),arc[0]],shape=[arc,close]
+  const expected=literalClosedMoments(shape),actual=closedCurveMoments(shape)
+  equalRatio(actual.signedArea,expected.a,expected.den)
+  equalRatio(actual.signedFirstMoments[0],expected.mx,expected.den)
+  equalRatio(actual.signedFirstMoments[1],expected.my,expected.den)
+  const split=splitCurve(arc,'3/7')
+  assert.deepEqual(closedCurveMoments([split.left,split.right,close]),actual)
+})
+
+test('closed outline commands run exact native CLI and reject malformed inputs',async()=>{
+  const {spawnSync}=await import('node:child_process')
+  const {fileURLToPath}=await import('node:url')
+  const cli=fileURLToPath(new URL('../src/math/curve-cli.js',import.meta.url))
+  const call=(operation,document)=>spawnSync(process.execPath,[cli,operation],
+    {input:JSON.stringify(document),encoding:'utf8'})
+  const shape=[[['0','0'],['1/2','1/2'],['1','0']],[['1','0'],['0','0']]]
+  const reverse=shape.slice().reverse().map(s=>s.slice().reverse())
+  const direct=call('moments',{segments:shape})
+  assert.equal(direct.status,0)
+  assert.deepEqual(JSON.parse(direct.stdout),
+    {signedArea:'-1/6',signedFirstMoments:['-1/12','-1/60'],centroid:['1/2','1/10']})
+  const compound=call('compound-moments',{contours:[shape,reverse]})
+  assert.equal(compound.status,0)
+  assert.deepEqual(JSON.parse(compound.stdout),
+    {signedArea:'0',signedFirstMoments:['0','0'],centroid:null})
+  const transform=['-1','0','0','1','1','0']
+  const affine=call('affine-moments',{segments:shape,transform})
+  assert.equal(affine.status,0)
+  assert.deepEqual(JSON.parse(affine.stdout),
+    {signedArea:'1/6',signedFirstMoments:['1/12','1/60'],centroid:['1/2','1/10']})
+  for(const [op,input] of [['moments',{segments:[shape[0]]}],
+    ['compound-moments',{contours:[]}],['affine-moments',{segments:shape,transform:['1']}],
+    ['moments',{segments:shape,points:[]}],['moments',{points:shape}]]){
+    const invalid=call(op,input)
+    assert.equal(invalid.status,2)
+    assert.equal(invalid.stdout,'')
+    assert.match(invalid.stderr,/Mathematical input:/)
+  }
+})

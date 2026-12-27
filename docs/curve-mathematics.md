@@ -52,3 +52,17 @@ reintegrate the complete outline. Rational affine coefficients and
 collapsed outlines are included. This remains a standalone synthetic
 illustration mathematics toolkit: no scene renderer or source image
 is accessed or modified.
+
+
+The offline command accepts these additional JSON documents:
+
+- `moments`: `{"segments":[[["0","0"],["1","0"]],[["1","0"],["0","0"]]]}`
+- `compound-moments`: a document with the single `contours` field,
+  containing a list of closed segment sequences.
+- `affine-moments`: `segments` and six rational strings in `transform`,
+  ordered as a,b,c,d,tx,ty.
+
+Unknown fields, open paths, unsupported bounds, and invalid rational
+transforms return exit status 2 and no partial JSON output. The installed
+source package runs the same tests, including three independent command
+results and the degree-twelve exact integration/subdivision control.

@@ -346,7 +346,7 @@ const divide=(a,b)=>rat(a[0]*b[1],a[1]*b[0])
  * not the unsigned area of a rendered fill or a physical geometry claim.
  * The centroid is null when the signed area is zero.
  */
-export function closedCurveMoments(segments){
+function closedCurveMomentValues(segments){
   if(!Array.isArray(segments)||segments.length<1||segments.length>32)
     throw new RangeError('Expected 1..32 closed curve segments')
   const nets=Array.from(segments,netOf)
@@ -365,6 +365,44 @@ export function closedCurveMoments(segments){
     twiceY=minus(twiceY,bernsteinIntegral(bernsteinProduct(bernsteinProduct(y,y),dx)))
   }
   const area=times(HALF,twiceArea),mx=times(HALF,twiceX),my=times(HALF,twiceY)
+  return [area,mx,my]
+}
+function momentReport([area,mx,my]){
   return {signedArea:show(area),signedFirstMoments:[show(mx),show(my)],
           centroid:compare(area,ZERO)===0?null:[show(divide(mx,area)),show(divide(my,area))]}
+}
+export function closedCurveMoments(segments){
+  return momentReport(closedCurveMomentValues(segments))
+}
+
+/** Add signed winding moments over separately closed synthetic contours.
+ * No simple-polygon or winding-rule fill-area assertion is made.
+ */
+export function compoundCurveMoments(contours){
+  if(!Array.isArray(contours)||contours.length<1||contours.length>16)
+    throw new RangeError('Expected 1..16 closed contours')
+  let result=[ZERO,ZERO,ZERO],segments=0
+  for(const contour of Array.from(contours)){
+    if(!Array.isArray(contour)||(segments+=contour.length)>64)
+      throw new RangeError('Too many compound curve segments')
+    const moments=closedCurveMomentValues(contour)
+    result=result.map((x,i)=>plus(x,moments[i]))
+  }
+  return momentReport(result)
+}
+
+/** Moment transform for x'=a*x+b*y+tx, y'=c*x+d*y+ty.
+ * The determinant is signed, so reflections reverse winding and a singular
+ * transform has zero signed mass and no centroid. No transformed control
+ * net or renderer is constructed by this function.
+ */
+export function affineCurveMoments(segments,transform){
+  if(!Array.isArray(transform)||transform.length!==6)
+    throw new RangeError('Expected six rational affine coefficients')
+  const [a,b,c,d,tx,ty]=Array.from(transform,parse)
+  const [area,mx,my]=closedCurveMomentValues(segments)
+  const determinant=minus(times(a,d),times(b,c))
+  const newX=plus(plus(times(a,mx),times(b,my)),times(tx,area))
+  const newY=plus(plus(times(c,mx),times(d,my)),times(ty,area))
+  return momentReport([times(determinant,area),times(determinant,newX),times(determinant,newY)])
 }

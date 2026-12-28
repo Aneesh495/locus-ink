@@ -23,11 +23,14 @@ export function checkPolygon(points, limit, path) {
     assert(Array.isArray(point) && point.length === 2, path, 'polygon vertex must be an ordered pair')
     for (const coordinate of point) number(coordinate, -limit, limit, path + '.vertex.' + i)
   }
+  // Translate to a local origin before forming cross products; large common
+  // offsets otherwise cancel away the small area being validated.
+  const [ox, oy] = points[0]
   let twiceArea = 0
   for (const [i, a] of points.entries()) {
     const b = points[(i + 1) % n]
     assert(Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-6, path, 'polygon has a repeated vertex')
-    twiceArea += a[0] * b[1] - a[1] * b[0]
+    twiceArea += (a[0] - ox) * (b[1] - oy) - (a[1] - oy) * (b[0] - ox)
     for (let j = i + 2; j < n; j++) {
       if (i === 0 && j === n - 1) continue
       assert(!intersects(a, b, points[j], points[(j + 1) % n]), path, 'polygon edges cross')

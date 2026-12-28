@@ -55,22 +55,32 @@ function parsePairOrRegion(latex, region) {
       number(literal, 0, 10_000, 'equation literal')
       node = scalar(() => literal)
     }
+    // A flat left-associative chain has constant parse nesting but used
+    // to create one nested closure per operator. Keep the same arithmetic
+    // order with an iterative list; nested right operands remain depth bounded.
+    const firstNode = node
+    const chain = []
+    let degree = node.degree
     while (precedence.has(token) && precedence.get(token) >= minimum) {
       const op = token
       const binding = precedence.get(op)
       next()
-      const left = node
       const right = read(depth + 1, binding + 1)
-      const degree = op === '*' ? left.degree + right.degree : Math.max(left.degree, right.degree)
+      degree = op === '*' ? degree + right.degree : Math.max(degree, right.degree)
       assert(!region || degree <= 2, 'equation', 'implicit ellipse must be quadratic')
-      node = scalar((...args) => {
-        const a = left.f(...args)
-        const b = right.f(...args)
-        if (op === '*') return a * b
-        return op === '+' ? a + b : a - b
-      }, degree)
+      chain.push([op, right])
     }
-    return node
+    if (!chain.length) return node
+    return scalar((...args) => {
+      let value = firstNode.f(...args)
+      for (const [op, right] of chain) {
+        const nextValue = right.f(...args)
+        if (op === '*') value *= nextValue
+        else if (op === '+') value += nextValue
+        else value -= nextValue
+      }
+      return value
+    }, degree)
   }
   next()
   if (region) {

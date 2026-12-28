@@ -24,3 +24,16 @@ test('petal revisions preserve protected geometry and replace interior equations
   assert.equal(revised.layers.filter(entry => /^main_petal_/.test(entry.id)).length, 12)
   assert(colorMAE(raster(original, 64), raster(revised, 64)) > 0.002)
 })
+
+test('flat exported arithmetic chains obey token bounds without recursive evaluation failure', () => {
+  const scene = illustration('bloom', {count: 9, phase: 0.17})
+  const equation = desmos(scene)
+  const row = equation.expressions.find(item => item.domain !== null)
+  assert(row)
+  row.latex = '(1' + '+0'.repeat(12000) + ',t)'
+  const read = readEquations(equation).find(item => item.id === row.id)
+  assert.equal(read.fn[0](0), 1)
+  assert.equal(read.fn[1](0.25), 0.25)
+  row.latex = '(10000-10000+0.5-0.25,t)'
+  assert.equal(readEquations(equation).find(item => item.id === row.id).fn[0](0), 0.25)
+})

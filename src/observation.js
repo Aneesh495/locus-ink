@@ -50,10 +50,18 @@ export function sample(image, x, y, channel) {
 
 export function borderColor(image) {
   const {width, height, pixels} = image
-  const channels = [[], [], []]
+  const count = width === 1 ? height : height === 1 ? width : 2 * width + 2 * height - 4
+  // A small perimeter can be sorted without allocating 768 bins. The
+  // larger path has fixed auxiliary storage and one visit per byte.
+  const small = count <= 64 || !(pixels instanceof Uint8Array)
+  const channels = small ? [[], [], []] : Array.from({length: 3}, () => new Uint32Array(256))
   // Each physical perimeter pixel contributes exactly once, including thin images.
   const add = (x,y) => {
-    for (let c = 0; c < 3; c++) channels[c].push(pixels[(y * width + x) * 3 + c])
+    const offset = (y * width + x) * 3
+    for (let c = 0; c < 3; c++) {
+      if (small) channels[c].push(pixels[offset + c])
+      else channels[c][pixels[offset + c]]++
+    }
   }
   for (let x = 0; x < width; x++) {
     add(x,0)
@@ -63,7 +71,16 @@ export function borderColor(image) {
     add(0,y)
     if (width > 1) add(width - 1,y)
   }
-  return channels.map(values => values.sort((a, b) => a - b)[Math.floor(values.length / 2)])
+  const rank = Math.floor(count / 2)
+  if (small) return channels.map(values => values.sort((a, b) => a - b)[rank])
+  return channels.map(bins => {
+    let cumulative = 0
+    for (let byte = 0; byte < bins.length; byte++) {
+      cumulative += bins[byte]
+      if (cumulative > rank) return byte
+    }
+    throw new Error('invalid perimeter histogram')
+  })
 }
 
 export function distance(a, b) {

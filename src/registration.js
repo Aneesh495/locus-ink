@@ -1,12 +1,22 @@
 import {clamp} from './proposal.js'
-import {borderColor, distance, sample} from './observation.js'
+import {borderColor, checkImage, distance, sample} from './observation.js'
+import {assert} from './ast.js'
 
 // Differentiable surrogate: bilinearly sample the composited RGB field after an
 // inverse translation and uniform scaling. Raster stroke and edge ownership
 // remain the responsibility of the independent shape renderer.
-export function visibilityLoss(source, target, [dx, dy, scale]) {
+export function visibilityLoss(source, target, transform) {
+  checkImage(source)
+  checkImage(target)
+  assert(Array.isArray(transform) && transform.length === 3 &&
+    transform.every(Number.isFinite) && transform[2] > 0 &&
+    Number.isFinite(1 / transform[2]), 'registration', 'expected finite translation and positive scale', 'INVALID_REFERENCE')
+  const [dx, dy, scale] = transform
   const centerX = (source.width - 1) / 2
   const centerY = (source.height - 1) / 2
+  assert([(-centerX - dx) / scale, (target.width - 1 - centerX - dx) / scale,
+    (-centerY - dy) / scale, (target.height - 1 - centerY - dy) / scale].every(Number.isFinite),
+  'registration', 'transformed field is not finite', 'INVALID_REFERENCE')
   let loss = 0
   const gradient = [0, 0, 0]
   for (let y = 0; y < target.height; y++) {

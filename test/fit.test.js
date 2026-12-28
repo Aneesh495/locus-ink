@@ -79,3 +79,15 @@ test('rectangular registration can recover tall-image vertical translations', ()
   assert(fitted.transform[1] > 4, JSON.stringify(fitted))
   assert(fitted.after < fitted.before * 0.15, JSON.stringify(fitted))
 })
+
+test('registration rejects invalid transforms before calculating raster losses', () => {
+  const image = {width: 2, height: 2, pixels: new Uint8Array(12).fill(80)}
+  for (const transform of [[0, 0, 0], [0, 0, -1], [NaN, 0, 1], [0, Infinity, 1], [0, 0]]) {
+    assert.throws(() => visibilityLoss(image, image, transform), {code: 'INVALID_REFERENCE'})
+  }
+  assert.throws(() => visibilityLoss({...image, pixels: new Uint8Array(3)}, image, [0, 0, 1]),
+    {code: 'INVALID_REFERENCE'})
+  const valid = visibilityLoss(image, image, [0, 0, 1])
+  assert.equal(valid.loss, 0)
+  assert.deepEqual(valid.gradient, [0, 0, 0])
+})

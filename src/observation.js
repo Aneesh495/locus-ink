@@ -12,6 +12,8 @@ export function checkImage(image) {
 
 export function resample(image, width = OBS_SIZE, height = width) {
   checkImage(image)
+  assert(Number.isSafeInteger(width) && Number.isSafeInteger(height) && width >= 1 && height >= 1 &&
+    width * height <= 1_048_576, 'resample', 'expected bounded integral raster dimensions', 'INVALID_REFERENCE')
   const scale = Math.min(width / image.width, height / image.height)
   const left = (width - image.width * scale) / 2
   const top = (height - image.height * scale) / 2

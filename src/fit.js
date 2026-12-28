@@ -37,13 +37,17 @@ function fitRegions(image, maximum, harmonics) {
   const regions = components(image, {background: paper}).slice(0, Math.min(maximum, 30))
   for (const [i, region] of regions.entries()) {
     const [cx, cy] = region.center
-    const [xx, xy, yy] = region.covariance
+    const [pixelXX, pixelXY, pixelYY] = region.covariance
     const factor = 20 / image.width
+    // Covariance must be measured in the square scene's coordinates, not
+    // raw pixel coordinates. A rectangular observation has unequal scales.
+    const aspect = image.width / image.height
+    const xx = pixelXX, xy = pixelXY * aspect, yy = pixelYY * aspect * aspect
     const extra = Math.hypot(xx - yy, 2 * xy)
     const major = factor * Math.sqrt(Math.max(0.17, (xx + yy + extra) / 2))
     const minor = factor * Math.sqrt(Math.max(0.17, (xx + yy - extra) / 2))
     const rotation = -Math.atan2(2 * xy, xx - yy) / 2
-    const offset = [(cx + 0.5) * factor - 10, 10 - (cy + 0.5) * factor]
+    const offset = [(cx + 0.5) * factor - 10, 10 - (cy + 0.5) * 20 / image.height]
     const id = 'region_' + i
     const length = major * 1.75
     const width = Math.max(0.04, minor * 2.1)

@@ -31,10 +31,18 @@ function windingSpans(points, row) {
   const spans = []
   let winding = 0
   let start = 0
-  for (const [x, direction] of crossings) {
-    if (winding === 0) start = x
-    winding += direction
-    if (winding === 0) spans.push([start, x])
+  // Coincident crossings are one geometric event. Processing each edge
+  // sequentially creates zero-width spans or paints a shared boundary twice.
+  for (let index = 0; index < crossings.length;) {
+    const x = crossings[index][0]
+    let delta = 0
+    do {
+      delta += crossings[index++][1]
+    } while (index < crossings.length && crossings[index][0] === x)
+    const next = winding + delta
+    if (winding === 0 && next !== 0) start = x
+    if (winding !== 0 && next === 0 && x > start) spans.push([start, x])
+    winding = next
   }
   return spans
 }

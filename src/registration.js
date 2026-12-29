@@ -1,5 +1,5 @@
 import {clamp} from './proposal.js'
-import {borderColor, checkImage, distance, sample} from './observation.js'
+import {borderColor, checkImage, distance} from './observation.js'
 import {assert} from './ast.js'
 
 // Differentiable surrogate: bilinearly sample the composited RGB field after an
@@ -17,23 +17,35 @@ export function visibilityLoss(source, target, transform) {
   assert([(-centerX - dx) / scale, (target.width - 1 - centerX - dx) / scale,
     (-centerY - dy) / scale, (target.height - 1 - centerY - dy) / scale].every(Number.isFinite),
   'registration', 'transformed field is not finite', 'INVALID_REFERENCE')
+  // The inverse affine transform is separable. Precompute the x coordinates,
+  // weights and clamped pixel offsets once per column, not per channel.
+  // Integer sample taps in the original bilinear surrogate are exact bytes.
+  const columns = Array.from({length: target.width}, (_, x) => {
+    const sx = centerX + (x - centerX - dx) / scale
+    const ix = Math.floor(sx)
+    const clampX = value => Math.max(0, Math.min(source.width - 1, value)) * 3
+    return {sx, tx: sx - ix, left: clampX(ix), right: clampX(ix + 1)}
+  })
+  const clampRow = value => Math.max(0, Math.min(source.height - 1, value)) * source.width * 3
+  const pixels = source.pixels
   let loss = 0
   const gradient = [0, 0, 0]
   for (let y = 0; y < target.height; y++) {
+    const sy = centerY + (y - centerY - dy) / scale
+    const iy = Math.floor(sy)
+    const ty = sy - iy
+    const top = clampRow(iy)
+    const bottom = clampRow(iy + 1)
     for (let x = 0; x < target.width; x++) {
-      const sx = centerX + (x - centerX - dx) / scale
-      const sy = centerY + (y - centerY - dy) / scale
-      const ix = Math.floor(sx)
-      const iy = Math.floor(sy)
-      const tx = sx - ix
-      const ty = sy - iy
+      const {sx, tx, left, right} = columns[x]
+      const targetOffset = (y * target.width + x) * 3
       for (let channel = 0; channel < 3; channel++) {
-        const a = sample(source, ix, iy, channel)
-        const b = sample(source, ix + 1, iy, channel)
-        const c = sample(source, ix, iy + 1, channel)
-        const d = sample(source, ix + 1, iy + 1, channel)
+        const a = pixels[top + left + channel]
+        const b = pixels[top + right + channel]
+        const c = pixels[bottom + left + channel]
+        const d = pixels[bottom + right + channel]
         const rendered = a + (b - a) * tx + (c - a) * ty + (d - b - c + a) * tx * ty
-        const residual = (rendered - target.pixels[(y * target.width + x) * 3 + channel]) / 255
+        const residual = (rendered - target.pixels[targetOffset + channel]) / 255
         const gx = (b - a + (d - b - c + a) * ty) / (255 * scale)
         const gy = (c - a + (d - b - c + a) * tx) / (255 * scale)
         loss += residual ** 2

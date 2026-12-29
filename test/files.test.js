@@ -74,3 +74,25 @@ test('image encoders reject truncated and oversized RGB payloads', () => {
   assert.deepEqual([...readPPM(ppm({width: 1, height: 1, pixels: new Uint8Array([1,2,3])})).pixels], [1,2,3])
   assert.equal(png({width: 1, height: 1, pixels: new Uint8Array([1,2,3])}).subarray(1,4).toString(), 'PNG')
 })
+
+test('P6 CR-only comments and other ASCII whitespace are accepted', () => {
+  const fixtures = [
+    Buffer.from('P6\r# sample\r1 1\r255\r'),
+    ...['\v', '\f'].map(separator => Buffer.from(['P6', '1', '1', '255', ''].join(separator)))
+  ]
+  for (const header of fixtures) {
+    const fixture = Buffer.concat([header, Buffer.from([17, 32, 13])])
+    assert.deepEqual([...readPPM(fixture).pixels], [17, 32, 13])
+  }
+})
+
+test('P6 CR-only separator preserves a leading LF pixel while CRLF remains supported', () => {
+  for (const separator of ['\r', '\r\n']) {
+    for (const first of [0, 9, 10, 13, 32, 255]) {
+      const fixture = Buffer.concat([Buffer.from('P6\r1 1\r255' + separator), Buffer.from([first, 17, 255])])
+      assert.deepEqual([...readPPM(fixture).pixels], [first, 17, 255])
+    }
+  }
+  const malformed = Buffer.concat([Buffer.from('P6\r1 1\r255\r\n'), Buffer.from([10, 17, 255, 0])])
+  assert.throws(() => readPPM(malformed), /wrong PPM payload/)
+})

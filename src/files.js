@@ -40,16 +40,17 @@ export function ppm(image) {
 
 export function readPPM(data) {
   let cursor = 0
+  const whitespace = byte => byte === 32 || (byte >= 9 && byte <= 13)
   function token() {
     while (cursor < Math.min(2048, data.length)) {
       if (data[cursor] === 35) {
-        while (cursor < Math.min(2048, data.length) && data[cursor] !== 10) cursor++
-      } else if ([9, 10, 13, 32].includes(data[cursor])) {
+        while (cursor < Math.min(2048, data.length) && data[cursor] !== 10 && data[cursor] !== 13) cursor++
+      } else if (whitespace(data[cursor])) {
         cursor++
       } else break
     }
     const start = cursor
-    while (cursor < Math.min(2048, data.length) && ![9, 10, 13, 32].includes(data[cursor])) cursor++
+    while (cursor < Math.min(2048, data.length) && !whitespace(data[cursor])) cursor++
     // latin1 preserves invalid high-bit bytes so the token grammar rejects them.
     return data.toString('latin1', start, cursor)
   }
@@ -60,9 +61,13 @@ export function readPPM(data) {
   const height = Number(heightToken)
   assert(/^[0-9]+$/.test(widthToken) && /^[0-9]+$/.test(heightToken) && Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0 &&
     width * height <= 1_048_576 && token() === '255', 'reference', 'invalid PPM dimensions or max value', 'INVALID_REFERENCE')
-  assert([9, 10, 13, 32].includes(data[cursor]), 'reference', 'missing PPM binary separator', 'INVALID_REFERENCE')
-  cursor += data[cursor] === 13 && data[cursor + 1] === 10 ? 2 : 1
-  assert(data.length - cursor === width * height * 3, 'reference', 'wrong PPM payload length', 'INVALID_REFERENCE')
+  assert(whitespace(data[cursor]), 'reference', 'missing PPM binary separator', 'INVALID_REFERENCE')
+  const payloadLength = width * height * 3
+  // A lone CR separator followed by a pixel of value LF is indistinguishable
+  // in the prefix from CRLF. The exact payload length resolves the boundary.
+  cursor += data[cursor] === 13 && data[cursor + 1] === 10 &&
+    data.length - cursor === payloadLength + 2 ? 2 : 1
+  assert(data.length - cursor === payloadLength, 'reference', 'wrong PPM payload length', 'INVALID_REFERENCE')
   return {width, height, pixels: new Uint8Array(data.subarray(cursor))}
 }
 

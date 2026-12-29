@@ -17,16 +17,7 @@ function ellipseSpan(shape, row) {
   return [[cx + (-b * dy - root) / a, cx + (-b * dy + root) / a]]
 }
 
-function windingSpans(points, row) {
-  const crossings = []
-  let [x1, y1] = points.at(-1)
-  for (const [x2, y2] of points) {
-    if ((y1 > row) !== (y2 > row)) {
-      crossings.push([x1 + (row - y1) * (x2 - x1) / (y2 - y1), y2 > y1 ? 1 : -1])
-    }
-    x1 = x2
-    y1 = y2
-  }
+function finishWindingSpans(crossings) {
   crossings.sort((a, b) => a[0] - b[0])
   const spans = []
   let winding = 0
@@ -45,6 +36,78 @@ function windingSpans(points, row) {
     winding = next
   }
   return spans
+}
+
+function windingSpans(points, row) {
+  const crossings = []
+  let [x1, y1] = points.at(-1)
+  for (const [x2, y2] of points) {
+    if ((y1 > row) !== (y2 > row)) {
+      crossings.push([x1 + (row - y1) * (x2 - x1) / (y2 - y1), y2 > y1 ? 1 : -1])
+    }
+    x1 = x2
+    y1 = y2
+  }
+  return finishWindingSpans(crossings)
+}
+
+// First sample center at or above y. The literal comparisons repair any
+// rounding at the half-pixel threshold before assigning edge events.
+function firstCenter(y, first, last) {
+  let row = Math.max(first, Math.min(last + 1, Math.ceil(y - 0.5)))
+  while (row > first && row - 0.5 >= y) row--
+  while (row <= last && row + 0.5 < y) row++
+  return row
+}
+
+// Only large, sparse scanline workloads are worth indexing. Report literal
+// edge visits and event overhead separately; the compositing loop charges
+// both and otherwise uses the original full-row path.
+export function windingScanlinePlan(points, first, last) {
+  const rows = last - first + 1
+  if (points.length < 32 || rows < 8) return null
+  const literalVisits = points.length * rows
+  const preparation = 4 * points.length + rows
+  let activeVisits = 0
+  let y1 = points.at(-1)[1]
+  for (const [, y2] of points) {
+    const start = firstCenter(Math.min(y1, y2), first, last)
+    const end = firstCenter(Math.max(y1, y2), first, last)
+    activeVisits += end - start
+    y1 = y2
+  }
+  // Dense contours do not allocate event buckets at all.
+  if (preparation + activeVisits >= literalVisits / 2) {
+    return {preparation: points.length, literalVisits, activeVisits, sparse: false}
+  }
+  const starts = Array.from({length: rows + 1}, () => [])
+  const ends = Array.from({length: rows + 1}, () => [])
+  let x1 = points.at(-1)[0]
+  y1 = points.at(-1)[1]
+  for (const [x2, y2] of points) {
+    const start = firstCenter(Math.min(y1, y2), first, last)
+    const end = firstCenter(Math.max(y1, y2), first, last)
+    if (start < end) {
+      const edge = [x1, y1, x2, y2]
+      starts[start - first].push(edge)
+      ends[end - first].push(edge)
+    }
+    x1 = x2
+    y1 = y2
+  }
+  return {preparation, literalVisits, activeVisits, sparse: true, starts, ends}
+}
+
+function indexedSpans(active, row) {
+  const crossings = []
+  for (const [x1, y1, x2, y2] of active) {
+    // Reuse the previous arithmetic exactly, including the half-open
+    // crossing predicate and coincident-winding grouping.
+    if ((y1 > row) !== (y2 > row)) {
+      crossings.push([x1 + (row - y1) * (x2 - x1) / (y2 - y1), y2 > y1 ? 1 : -1])
+    }
+  }
+  return finishWindingSpans(crossings)
 }
 
 function edgeDistance(px, py, x, y, dx, dy, lengthSquared) {
@@ -101,9 +164,20 @@ export function composite(shapes, width, height, aa, background) {
       maxY = Math.max(y, maxY)
     }
     const [first, last] = pixelRange(minY, maxY, h)
+    const plan = shape.analytic ? null : windingScanlinePlan(points, first, last)
+    if (plan) spend(plan.preparation)
+    const active = plan?.sparse ? new Set() : null
     for (let row = first; row <= last; row++) {
-      spend(shape.analytic ? 1 : points.length)
-      const spans = shape.analytic ? ellipseSpan(shape, row + 0.5) : windingSpans(points, row + 0.5)
+      let spans
+      if (active) {
+        for (const edge of plan.ends[row - first]) active.delete(edge)
+        for (const edge of plan.starts[row - first]) active.add(edge)
+        spend(active.size)
+        spans = indexedSpans(active, row + 0.5)
+      } else {
+        spend(shape.analytic ? 1 : points.length)
+        spans = shape.analytic ? ellipseSpan(shape, row + 0.5) : windingSpans(points, row + 0.5)
+      }
       for (const [start, end] of spans) {
         const [left, right] = pixelRange(start, end, w)
         for (let col = left; col <= right; col++) blend((row * w + col) * 3)

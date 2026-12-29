@@ -134,12 +134,42 @@ function strokeMask(points, width, height, radius, rowMask, spend) {
   }
 }
 
+// A cap or segment can only touch pixels within the path's endpoint AABB
+// expanded by radius. This conservative bound needs one linear pass, not
+// extra bounds bookkeeping inside the hot per-segment rasterization loop.
+function strokeBounds(points, width, height, radius) {
+  if (points.length < 2) return null
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+  for (const [x, y] of points) {
+    minX = Math.min(minX, x)
+    maxX = Math.max(maxX, x)
+    minY = Math.min(minY, y)
+    maxY = Math.max(maxY, y)
+  }
+  const [left, right] = pixelRange(minX - radius, maxX + radius, width)
+  const [first, last] = pixelRange(minY - radius, maxY + radius, height)
+  return right < left || last < first ? null : [left, right, first, last]
+}
+
+function clearMask(mask, width, bounds) {
+  if (!bounds) return
+  const [left, right, first, last] = bounds
+  if (left === 0 && right === width - 1) {
+    mask.fill(0, first * width, (last + 1) * width)
+  } else {
+    for (let row = first; row <= last; row++) {
+      mask.fill(0, row * width + left, row * width + right + 1)
+    }
+  }
+}
+
 export function composite(shapes, width, height, aa, background) {
   const w = width * aa
   const h = height * aa
   const data = new Float32Array(w * h * 3)
   for (let j = 0; j < data.length; j += 3) data.set(background, j)
   const mask = new Uint8Array(w * h)
+  let previousMask = null
   let work = 0
   const spend = amount => {
     work += amount
@@ -151,10 +181,39 @@ export function composite(shapes, width, height, aa, background) {
       for (let c = 0; c < 3; c++) data[offset + c] += (color[c] - data[offset + c]) * opacity
     }
     if (stroke) {
-      mask.fill(0)
+      // Small masks are cheaper to scan directly than to plan.
+      if (mask.length <= 4096) {
+        mask.fill(0)
+        strokeMask(points, w, h, stroke / 2, mask, spend)
+        spend(mask.length)
+        for (let i = 0; i < mask.length; i++) if (mask[i]) blend(i * 3)
+        continue
+      }
+      // Charge the bounding pass even if the entire path clips out.
+      spend(points.length)
+      const dirty = strokeBounds(points, w, h, stroke / 2)
+      if (!dirty) continue
+      const [left, right, first, last] = dirty
+      const area = (right - left + 1) * (last - first + 1)
+      // Keep the original full, contiguous path for near-full masks.
+      // Otherwise clear just the preceding stroke's conservative bounds.
+      const dense = area * 4 >= mask.length * 3
+      if (dense) mask.fill(0)
+      else clearMask(mask, w, previousMask)
       strokeMask(points, w, h, stroke / 2, mask, spend)
-      spend(w * h)
-      for (let i = 0; i < mask.length; i++) if (mask[i]) blend(i * 3)
+      // A union of segment hits is blended only once per covered pixel.
+      if (dense) {
+        spend(mask.length)
+        for (let i = 0; i < mask.length; i++) if (mask[i]) blend(i * 3)
+        previousMask = [0, w - 1, 0, h - 1]
+      } else {
+        spend(area)
+        for (let r = first; r <= last; r++) {
+          const start = r * w + left, end = r * w + right + 1
+          for (let i = start; i < end; i++) if (mask[i]) blend(i * 3)
+        }
+        previousMask = dirty
+      }
       continue
     }
     let minY = Infinity

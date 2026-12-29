@@ -37,4 +37,6 @@ In the public calculator, paste each LaTeX row, set its parameter domain, and ap
 | Browser fit | 48 by 48 working grid, 6 default candidates, 20-second worker deadline |
 | Portable reference | P6 PPM, at most 1,048,576 pixels |
 
+Stroke rasterization charges a path-bound preparation pass, clipped segment work, and the visited mask region at larger resolutions. A conservative expanded endpoint rectangle encloses every possible stroke hit. Sparse strokes clear the previous mask region before accumulating their own union; near-full and small masks retain the contiguous scan. This preserves single blending at overlapping segments and the same work limit for dense strokes.
+
 The CLI displays structured errors. Known input, work-limit, output-conflict and export failures carry typed codes. A failed editor transaction preserves the previous document. A canceled or stale worker result cannot replace the active scene. [CLI](../src/cli.js), [editor](../src/editor.js), [browser worker](../web/worker.js).

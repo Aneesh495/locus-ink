@@ -37,3 +37,15 @@ test('flat exported arithmetic chains obey token bounds without recursive evalua
   row.latex = '(10000-10000+0.5-0.25,t)'
   assert.equal(readEquations(equation).find(item => item.id === row.id).fn[0](0), 0.25)
 })
+
+
+test('independent equation reader rejects missing rows at the import boundary', () => {
+  const document = desmos(illustration('bloom', {count: 9}))
+  assert(document.expressions.length > 2)
+  for (const rows of [Array(1), [document.expressions[0], , document.expressions[2]], [, document.expressions[1]]]) {
+    assert.throws(() => readEquations({...document, expressions: rows}), error =>
+      error.code === 'INVALID_PROGRAM' && error.path === 'row')
+  }
+  assert.equal(readEquations({...document, expressions: []}).length, 0)
+  assert.equal(readEquations(document).length, document.expressions.length)
+})

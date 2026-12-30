@@ -29,6 +29,7 @@ function directed(a, b, ceiling) {
 }
 
 export function metrics(expected, actual, expectedPaper, actualPaper) {
+  const colorError = colorMAE(expected, actual)
   const a = mask(expected, expectedPaper)
   const b = mask(actual, actualPaper)
   let overlap = 0
@@ -40,7 +41,7 @@ export function metrics(expected, actual, expectedPaper, actualPaper) {
   const pa = boundary(a, expected.width, expected.height)
   const pb = boundary(b, actual.width, actual.height)
   const ceiling = Math.hypot(expected.width, expected.height)
-  return {colorMAE: colorMAE(expected, actual), iou: union ? overlap / union : 1,
+  return {colorMAE: colorError, iou: union ? overlap / union : 1,
     boundaryPx: (directed(pa, pb, ceiling) + directed(pb, pa, ceiling)) / 2,
     targetBoundary: pa.length, predictedBoundary: pb.length}
 }

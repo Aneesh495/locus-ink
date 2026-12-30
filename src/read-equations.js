@@ -149,7 +149,8 @@ export function readEquations(document) {
   assert(Array.isArray(expressions) && expressions.length <= LIMITS.layers, 'export', 'too many rows')
   const seen = new Set()
   let length = 0
-  return expressions.map(row => {
+  // Direct callers can pass sparse arrays; visit every slot before rendering.
+  return Array.from(expressions, row => {
     fields(row, ['id', 'latex', 'domain', 'color', 'mode', 'opacity', 'width'], 'row')
     assert(typeof row.id === 'string' && /^[a-z][a-z0-9_]{0,31}$/.test(row.id) && !seen.has(row.id),
       'row', 'invalid or duplicate identifier')

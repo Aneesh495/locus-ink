@@ -90,6 +90,11 @@ export function distance(a, b) {
 export const hexColor = values => '#' + values.map(value => Math.round(value).toString(16).padStart(2, '0')).join('')
 
 export function mask(image, background, threshold = 30) {
+  checkImage(image)
+  assert(background && background.length === 3 &&
+    Array.from(background).every(value => Number.isFinite(value) && value >= 0 && value <= 255),
+    'mask', 'expected three finite RGB background channels', 'INVALID_REFERENCE')
+  assert(Number.isFinite(threshold) && threshold >= 0, 'mask', 'expected finite nonnegative threshold', 'INVALID_REFERENCE')
   const output = new Uint8Array(image.width * image.height)
   for (let i = 0; i < output.length; i++) {
     output[i] = distance(image.pixels.subarray(i * 3, i * 3 + 3), background) >= threshold ** 2 ? 1 : 0

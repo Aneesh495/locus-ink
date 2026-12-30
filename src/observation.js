@@ -28,7 +28,7 @@ export function resample(image, width = OBS_SIZE, height = width) {
         pixels.set(paper, target)
         continue
       }
-      for (let c = 0; c < 3; c++) pixels[target + c] = sample(image, sx - 0.5, sy - 0.5, c)
+      for (let c = 0; c < 3; c++) pixels[target + c] = Math.round(sample(image, sx - 0.5, sy - 0.5, c))
     }
   }
   return {width, height, pixels}

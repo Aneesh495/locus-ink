@@ -69,10 +69,40 @@ function fitRegions(image, maximum, harmonics) {
   return scene
 }
 
-function representativePigment(region, image, paper) {
-  const candidates = region.points.map(index => image.pixels.subarray(index * 3, index * 3 + 3))
-  candidates.sort((a, b) => distance(b, paper) - distance(a, paper))
-  return Array.from(candidates[Math.floor(candidates.length / 4)])
+export function representativePigment(region, image, paper) {
+  const points = region.points
+  const pixel = index => image.pixels.subarray(index * 3, index * 3 + 3)
+  const rank = Math.floor(points.length / 4)
+  if (points.length <= 32) {
+    const candidates = points.map(pixel)
+    candidates.sort((a, b) => distance(b, paper) - distance(a, paper))
+    return Array.from(candidates[rank])
+  }
+  // Only the distance rank matters. Count each distinct squared distance
+  // once, then select the original occurrence within the tied distance.
+  // Stable input order is the same tie rule as the old stable sort.
+  const histogram = new Map()
+  const keyAt = index => {
+    const offset = index * 3
+    return (image.pixels[offset] - paper[0]) ** 2 +
+      (image.pixels[offset + 1] - paper[1]) ** 2 +
+      (image.pixels[offset + 2] - paper[2]) ** 2
+  }
+  for (const index of points) {
+    const key = keyAt(index)
+    histogram.set(key, (histogram.get(key) ?? 0) + 1)
+  }
+  let remaining = rank
+  for (const key of [...histogram.keys()].sort((a, b) => b - a)) {
+    const count = histogram.get(key)
+    if (remaining >= count) { remaining -= count; continue }
+    for (const index of points) {
+      if (keyAt(index) !== key) continue
+      if (remaining === 0) return Array.from(pixel(index))
+      remaining--
+    }
+  }
+  throw Error('Invalid pigment rank')
 }
 
 export function nestedContours(image, maximum) {
